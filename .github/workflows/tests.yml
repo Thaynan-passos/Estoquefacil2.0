@@ -30,4 +30,6 @@ jobs:
           cache: maven
 
       - name: Run tests and package
-        run: ./mvnw --batch-mode --no-transfer-progress clean verify
+        run: |
+          chmod +x ./mvnw
+          ./mvnw --batch-mode --no-transfer-progress clean verify
