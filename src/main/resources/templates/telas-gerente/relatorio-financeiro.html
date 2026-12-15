@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="pt" xmlns:th="http://www.thymeleaf.org">
+<head>
+	<meta charset="UTF-8">
+	<title>Relatório Financeiro - Estoque Fácil</title>
+	<link rel="stylesheet" th:href="@{/css/relatorio-financeiro.css}"/>
+</head>
+<body>
+<div id="painel">
+	<h1 id="titulo1">Estoque Fácil</h1>
+	<span class="subtitle">Painel Administrativo</span>
+
+	<a th:href="@{/dashboard-gerente}" class="menu-btn">Dashboard de gerenciamento</a>
+	<a th:href="@{/analise-gerente}" class="menu-btn">Analisar as solicitações</a>
+	<a th:href="@{/cadastro-funcionario}" class="menu-btn">Cadastrar Funcionário</a>
+	<a th:href="@{/gerenciar-setores}" class="menu-btn">Gerenciar Setores</a>
+	<a th:href="@{/relatorio-financeiro}" class="menu-btn">Gerar Relatório</a>
+	<a th:href="@{/cadastrar-fornecedor}" class="menu-btn">Cadastrar Fornecedor</a>
+	<a th:href="@{/desativar-funcionario}" class="menu-btn">
+		Gerenciar Funcionários
+	</a>
+	<form th:action="@{/logout}" method="post" class="logout-form" style="width: 85%; margin-top: auto; margin-bottom: 25px;">
+		<button type="submit" class="menu-btn logout-btn" style="width: 100%; border: none; cursor: pointer; background: rgba(255,255,255,0.12);">
+			Sair
+		</button>
+	</form>
+</div>
+
+
+<header>
+	<div>
+		<h1 id="historico">Relatório Financeiro</h1>
+
+	</div>
+</header>
+
+<section>
+
+	<div class="card" th:if="${sucesso}" style="border-left:4px solid #2e7d32; margin-bottom:18px">
+		<span th:text="${sucesso}"></span>
+	</div>
+
+	<div class="card" th:if="${erro}" style="border-left:4px solid #c62828; margin-bottom:18px">
+		<span th:text="${erro}"></span>
+	</div>
+
+	<div class="card" style="margin-bottom:18px">
+		<h3>Novo Lançamento</h3>
+		<form th:action="@{/relatorio-financeiro}" method="post">
+
+			<label for="descricao">Descrição</label>
+			<input type="text" id="descricao" name="descricao" class="input-filtro" maxlength="45" required>
+
+			<label for="dataInicio">Período - Início</label>
+			<input type="text" id="dataInicio" name="dataInicio" class="input-filtro"
+			       placeholder="dd/MM/aaaa" pattern="[0-9]{2}/[0-9]{2}/[0-9]{4}" maxlength="10" inputmode="numeric" required>
+
+			<label for="dataFim">Período - Fim</label>
+			<input type="text" id="dataFim" name="dataFim" class="input-filtro"
+			       placeholder="dd/MM/aaaa" pattern="[0-9]{2}/[0-9]{2}/[0-9]{4}" maxlength="10" inputmode="numeric" required>
+
+			<div class="form-actions">
+				<button type="submit" class="btn-acao">Salvar Relatório</button>
+			</div>
+		</form>
+	</div>
+
+	<div class="filtros">
+		<input id="periodoInicio" type="date" class="input-filtro">
+		<input id="periodoFim" type="date" class="input-filtro">
+		<button class="btn-acao" onclick="aplicarFiltro()">Aplicar</button>
+	</div>
+	
+	<div class="grid">
+		<div class="card">
+			<div>Total Entradas</div>
+			<div class="valor-grande" id="totalEntradas">R$ 0,00</div>
+		</div>
+		<div class="card">
+			<div>Total Saídas</div>
+			<div class="valor-grande" id="totalSaidas">R$ 0,00</div>
+		</div>
+
+	</div>
+
+	<div class="card" style="margin-bottom:18px">
+		<h3>Lançamentos</h3>
+		<table>
+			<thead>
+			<tr><th>Data</th><th>Descrição</th><th>Entradas (R$)</th><th>Saídas (R$)</th><th>PDF</th><th>Ações</th></tr>
+			</thead>
+			<tbody>
+
+			<tr th:each="r : ${relatorios}"
+			    th:attr="data-inicio=${#temporals.format(r.dataInicio, 'yyyy-MM-dd')}, data-fim=${#temporals.format(r.dataFim, 'yyyy-MM-dd')}">
+
+				<td th:text="${#temporals.format(r.dataEmissao, 'dd/MM/yyyy')}"></td>
+
+				<td th:text="${r.descricao}"></td>
+
+				<td th:text="${r.valorTotalEntrada}"></td>
+
+				<td th:text="${r.valorTotalSaida}"></td>
+
+				<td><a class="btn-acao" th:href="@{/relatorio/pdf/{id}(id=${r.idRelatorio})}" th:attr="aria-label='Baixar PDF do relatório ' + ${r.descricao}">Baixar PDF</a></td>
+				<td>
+					<form th:action="@{/relatorio-financeiro/{id}/deletar(id=${r.idRelatorio})}"
+					      method="post" onsubmit="return confirm('Apagar este relatório? Esta ação não pode ser desfeita.');">
+						<button type="submit" class="btn-remover"
+						        th:attr="aria-label='Apagar relatório ' + ${r.descricao}">Apagar</button>
+					</form>
+				</td>
+
+			</tr>
+			</tbody>
+
+		</table>
+
+		<p th:if="${#lists.isEmpty(relatorios)}">Nenhum relatório cadastrado ainda.</p>
+
+	</div>
+</section>
+
+<script>
+	document.querySelectorAll('#dataInicio, #dataFim').forEach(campo => {
+		campo.addEventListener('input', () => {
+			const digitos = campo.value.replace(/\D/g, '').slice(0, 8);
+			const dia = digitos.slice(0, 2);
+			const mes = digitos.slice(2, 4);
+			const ano = digitos.slice(4, 8);
+
+			campo.value = dia
+					+ (digitos.length > 2 ? '/' + mes : '')
+					+ (digitos.length > 4 ? '/' + ano : '');
+		});
+	});
+
+	function aplicarFiltro() {
+		const inicio = document.getElementById('periodoInicio').value;
+		const fim = document.getElementById('periodoFim').value;
+
+		const trs = document.querySelectorAll('tbody tr');
+
+		let totalE = 0;
+		let totalS = 0;
+
+		trs.forEach(tr => {
+			const dataInicioLinha = tr.dataset.inicio;
+			const dataFimLinha = tr.dataset.fim;
+
+			const linhaVisivel = (!inicio || dataFimLinha >= inicio) && (!fim || dataInicioLinha <= fim);
+			tr.style.display = linhaVisivel ? '' : 'none';
+
+			if (!linhaVisivel) {
+				return;
+			}
+
+			const entrada = parseFloat(tr.children[2].innerText.replace(',', '.')) || 0;
+			const saida = parseFloat(tr.children[3].innerText.replace(',', '.')) || 0;
+
+			totalE += entrada;
+			totalS += saida;
+		});
+
+		document.getElementById('totalEntradas').innerText =
+				'R$ ' + totalE.toFixed(2).replace('.', ',');
+
+		document.getElementById('totalSaidas').innerText =
+				'R$ ' + totalS.toFixed(2).replace('.', ',');
+
+	}
+
+	document.getElementById('periodoInicio').addEventListener('change', aplicarFiltro);
+	document.getElementById('periodoFim').addEventListener('change', aplicarFiltro);
+	document.addEventListener('DOMContentLoaded', aplicarFiltro);
+</script>
+</body>
+</html>

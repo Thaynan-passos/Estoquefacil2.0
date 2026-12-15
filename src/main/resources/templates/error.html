@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aviso - Estoque Fácil</title>
+    <link rel="stylesheet" th:href="@{/css/login.css}"/>
+</head>
+<body>
+<div class="planoFundo">
+    <section class="conteiner" id="header" style="text-align: center;">
+        <h1 class="h1" th:text="${status != null ? 'Erro ' + status : 'Ops!'}">Ops!</h1>
+        <h2 id="EstoqueFacil">Estoque Fácil</h2>
+
+        <p class="login" th:if="${status == 403}">
+            Você não tem permissão para acessar esta página ou sua sessão expirou.
+        </p>
+        <p class="login" th:if="${status == 404}">
+            A página solicitada não foi encontrada.
+        </p>
+        <p class="login" th:if="${status != 403 and status != 404}">
+            Não foi possível processar a sua solicitação no momento.
+        </p>
+
+        <div class="botoes" style="margin-top: 20px;">
+            <a th:href="@{/login}" class="btn-entrar"
+               style="display:inline-block;text-decoration:none;text-align:center;">
+                Voltar ao Início
+            </a>
+        </div>
+    </section>
+</div>
+</body>
+</html>

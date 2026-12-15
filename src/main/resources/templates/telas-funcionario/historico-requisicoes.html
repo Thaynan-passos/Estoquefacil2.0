@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="pt" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Minhas Solicitações - Estoque Fácil</title>
+    <link rel="stylesheet" href="/static/css/historico-requisicoes.css" th:href="@{/css/historico-requisicoes.css}"/>
+</head>
+<body>
+  <div id="painel">
+    <h1 id="titulo1">Estoque Fácil</h1>
+    <span class="subtitle">Área do Financeiro</span>
+      <a th:href="@{/dashboard-funcionario}" class="menu-btn">
+          Dashboard do Financeiro
+      </a>
+      <a th:href="@{/requisicoes}" class="menu-btn">
+          Pedir uma nova Requisição
+      </a>
+      <a th:href="@{/historico-requisicoes}" class="menu-btn">
+          Histórico de requisições
+      </a>
+      <a th:href="@{/minhas-solicitacoes}" class="menu-btn">
+          Minhas Solicitações
+      </a>
+      <form th:action="@{/logout}" method="post" class="logout-form" style="width: 85%; margin-top: auto; margin-bottom: 25px;">
+          <button type="submit" class="menu-btn logout-btn" style="width: 100%; border: none; cursor: pointer; background: rgba(255,255,255,0.12);">
+              Sair
+          </button>
+      </form>
+  </div>
+  <header>
+      <div>
+          <h1 id="titulo-header">Historico de Requisições</h1>
+      </div>
+  </header>
+  <section>
+      <table>
+          <thead>
+          <tr>
+              <th>Código</th>
+              <th>Produto</th>
+              <th>Data da Solicitação</th>
+              <th>Quantidade</th>
+              <th>Status</th>
+              <th>Código de Retirada</th>
+          </tr>
+          </thead>
+          <tbody id="tbody-requisicoes">
+
+          </tbody>
+      </table>
+  </section>
+
+<script>document.addEventListener("DOMContentLoaded", async () => {
+
+    const tabId = new URLSearchParams(window.location.search).get("tab");
+    const tabQuery = tabId ? "?tab=" + encodeURIComponent(tabId) : "";
+    const response = await fetch("/requisicao/minhas" + tabQuery);
+    const requisicoes = await response.json();
+
+    const tbody = document.getElementById("tbody-requisicoes");
+
+    tbody.replaceChildren();
+
+    requisicoes.forEach(req => {
+
+        let statusClass = "";
+
+        if (req.status === "PENDENTE") statusClass = "status-pendente";
+        if (req.status === "APROVADO") statusClass = "status-aprovado";
+        if (req.status === "NEGADO") statusClass = "status-desaprovado";
+
+        const produtoNome = req.produtos?.[0]?.produto?.nome || "N/A";
+        const quantidade = req.produtos?.[0]?.quantidadeSolicitada || 0;
+
+        const tr = document.createElement("tr");
+
+        const tdId = document.createElement("td");
+        tdId.textContent = `REQ-${req.idRequisicao ?? ""}`;
+
+        const tdProduto = document.createElement("td");
+        tdProduto.textContent = produtoNome;
+
+        const tdData = document.createElement("td");
+        tdData.textContent = req.dataRequisicao ?? "";
+
+        const tdQuantidade = document.createElement("td");
+        tdQuantidade.textContent = quantidade;
+
+        const tdStatus = document.createElement("td");
+        const spanStatus = document.createElement("span");
+        spanStatus.className = statusClass;
+        spanStatus.textContent = req.status ?? "";
+        tdStatus.appendChild(spanStatus);
+
+        const tdCodigo = document.createElement("td");
+        if (req.codigoRetirada) {
+            if (req.codigoUtilizado) {
+                const s = document.createElement("s");
+                s.textContent = req.codigoRetirada;
+                tdCodigo.appendChild(s);
+                tdCodigo.append(" (Utilizado)");
+            } else {
+                const code = document.createElement("code");
+                code.textContent = req.codigoRetirada;
+                code.style.cssText = "background:#e8f5e9;color:#1b5e20;padding:4px 8px;border-radius:4px;font-weight:bold;letter-spacing:1px;";
+                tdCodigo.appendChild(code);
+            }
+        } else {
+            tdCodigo.textContent = "-";
+        }
+
+        tr.append(tdId, tdProduto, tdData, tdQuantidade, tdStatus, tdCodigo);
+        tbody.appendChild(tr);
+    });
+});
+</script>
+</body>
+</html>
+

@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Setores - Estoque Fácil</title>
+    <link rel="stylesheet" href="/static/css/cadastrar-fornecedor.css" th:href="@{/css/cadastrar-fornecedor.css}"/>
+    <style>
+        .mensagem-sucesso {
+            background-color: #e8f5e9;
+            color: #2e7d32;
+            border: 1px solid #a5d6a7;
+            border-radius: 6px;
+            padding: 12px;
+            margin-bottom: 15px;
+            font-weight: bold;
+        }
+        .box-automacao {
+            background-color: #f0f5ff;
+            border: 1px solid #bfdbfe;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 20px;
+        }
+        .box-automacao p {
+            margin: 0 0 12px 0;
+            font-size: 14px;
+            color: #1f2937;
+        }
+        .btn-padrao {
+            background-color: #28a745;
+        }
+        .btn-padrao:hover {
+            background-color: #218838;
+        }
+        .btn-excluir {
+            background-color: #dc3545;
+            padding: 6px 10px;
+            font-size: 12px;
+            width: auto;
+        }
+        .btn-excluir:hover {
+            background-color: #b02a37;
+        }
+        .texto-vazio {
+            color: #6b7280;
+            font-style: italic;
+        }
+    </style>
+</head>
+
+<body>
+<div id="painel">
+    <h1 id="titulo1">Estoque Fácil</h1>
+    <span class="subtitle">Painel Administrativo</span>
+
+    <a th:href="@{/dashboard-gerente}" class="menu-btn">Dashboard de gerenciamento</a>
+    <a th:href="@{/analise-gerente}" class="menu-btn">Analisar as solicitações</a>
+    <a th:href="@{/cadastro-funcionario}" class="menu-btn">Cadastrar Funcionário</a>
+    <a th:href="@{/gerenciar-setores}" class="menu-btn">Gerenciar Setores</a>
+    <a th:href="@{/relatorio-financeiro}" class="menu-btn">Gerar Relatório</a>
+    <a th:href="@{/cadastrar-fornecedor}" class="menu-btn">Cadastrar Fornecedor</a>
+    <a th:href="@{/desativar-funcionario}" class="menu-btn">Gerenciar Funcionários</a>
+
+    <form th:action="@{/logout}" method="post" class="logout-form" style="width: 85%; margin-top: auto; margin-bottom: 25px;">
+        <button type="submit" class="menu-btn logout-btn" style="width: 100%; background: rgba(255,255,255,0.12);">
+            Sair
+        </button>
+    </form>
+</div>
+
+<header>
+    <h1 id="titulo-header">Gestão de Setores</h1>
+</header>
+
+<section>
+
+    <div th:if="${sucesso}" class="mensagem-sucesso">
+        <span th:text="${sucesso}"></span>
+    </div>
+
+    <div th:if="${erro}" class="mensagem-erro">
+        <span th:text="${erro}"></span>
+    </div>
+
+    <div class="grid">
+
+        <div class="box">
+            <h2>Cadastrar Setor</h2>
+
+            <form method="post" th:action="@{/gerenciar-setores}">
+                <div class="form-group">
+                    <label for="nomeSetor">Nome do Setor</label>
+                    <input type="text" id="nomeSetor" name="nomeSetor" maxlength="45"
+                           placeholder="Ex.: Almoxarifado Central" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="tipoSetor">Tipo do Setor</label>
+                    <select id="tipoSetor" name="tipoSetor" required>
+                        <option value="" disabled selected>Selecione o tipo...</option>
+                        <option value="SETOR_GERENCIA">Gerência</option>
+                        <option value="SETOR_ALMOXARIFE">Almoxarifado</option>
+                        <option value="SETOR_FINANCEIRO">Financeiro</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="capacidade">Capacidade</label>
+                    <input type="number" id="capacidade" name="capacidade" min="0"
+                           placeholder="Ex.: 50" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="rua">Rua</label>
+                    <input type="text" id="rua" name="rua" maxlength="45" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="numero">Número</label>
+                    <input type="text" id="numero" name="numero" maxlength="20" placeholder="Opcional">
+                </div>
+
+                <div class="form-group">
+                    <label for="bairro">Bairro</label>
+                    <input type="text" id="bairro" name="bairro" maxlength="45" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="cidade">Cidade</label>
+                    <input type="text" id="cidade" name="cidade" maxlength="45" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="estado">Estado (UF)</label>
+                    <select id="estado" name="estado" required>
+                        <option value="" disabled selected>Selecione o estado...</option>
+                        <option value="AC">AC</option>
+                        <option value="AL">AL</option>
+                        <option value="AP">AP</option>
+                        <option value="AM">AM</option>
+                        <option value="BA">BA</option>
+                        <option value="CE">CE</option>
+                        <option value="DF">DF</option>
+                        <option value="ES">ES</option>
+                        <option value="GO">GO</option>
+                        <option value="MA">MA</option>
+                        <option value="MT">MT</option>
+                        <option value="MS">MS</option>
+                        <option value="MG">MG</option>
+                        <option value="PA">PA</option>
+                        <option value="PB">PB</option>
+                        <option value="PR">PR</option>
+                        <option value="PE">PE</option>
+                        <option value="PI">PI</option>
+                        <option value="RJ">RJ</option>
+                        <option value="RN">RN</option>
+                        <option value="RS">RS</option>
+                        <option value="RO">RO</option>
+                        <option value="RR">RR</option>
+                        <option value="SC">SC</option>
+                        <option value="SP">SP</option>
+                        <option value="SE">SE</option>
+                        <option value="TO">TO</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="cep">CEP</label>
+                    <input type="text" id="cep" name="cep" maxlength="9" placeholder="00000-000" required>
+                </div>
+
+                <button type="submit">Salvar Setor</button>
+            </form>
+        </div>
+
+        <div class="box">
+            <h2>Setores Cadastrados</h2>
+
+            <div class="box-automacao" th:if="${faltamSetoresPadrao}">
+                <p>
+                    <strong>Criação automática:</strong> ainda faltam setores padrão
+                    (<em>Gerência</em>, <em>Almoxarifado</em> ou <em>Financeiro</em>).
+                    Clique abaixo para criá-los automaticamente usando o endereço da sede/gerente.
+                </p>
+                <form method="post" th:action="@{/gerenciar-setores/padrao}">
+                    <button type="submit" class="btn-padrao">
+                        Criar Setores Padrão Automaticamente
+                    </button>
+                </form>
+            </div>
+
+            <p th:if="${#lists.isEmpty(setores)}" class="texto-vazio">
+                Nenhum setor cadastrado ainda. Utilize o formulário ao lado ou o botão de criação automática acima.
+            </p>
+
+            <table th:if="${!#lists.isEmpty(setores)}">
+                <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Nome</th>
+                    <th>Tipo</th>
+                    <th>Capacidade</th>
+                    <th>Cidade/UF</th>
+                    <th>Ação</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="s : ${setores}">
+                    <td th:text="${s.idSetor}"></td>
+                    <td th:text="${s.nomeSetor}"></td>
+                    <td th:text="${s.tipoSetor == T(com.EstoqueFacil.EstoqueFacil.model.TipoSetor).SETOR_GERENCIA ? 'Gerência' : (s.tipoSetor == T(com.EstoqueFacil.EstoqueFacil.model.TipoSetor).SETOR_ALMOXARIFE ? 'Almoxarifado' : 'Financeiro')}"></td>
+                    <td th:text="${s.capacidade}"></td>
+                    <td th:text="${s.endereco != null ? s.endereco.cidade + '/' + s.endereco.estado : '-'}"></td>
+                    <td>
+                        <form method="post" th:action="@{/gerenciar-setores/deletar/{id}(id=${s.idSetor})}"
+                              onsubmit="return confirm('Deseja realmente excluir este setor?');">
+                            <button type="submit" class="btn-excluir">Excluir</button>
+                        </form>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+
+    </div>
+
+</section>
+
+</body>
+</html>

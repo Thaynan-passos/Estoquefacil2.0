@@ -1,0 +1,123 @@
+body {
+    color: #ffffff;
+    margin: 0;
+    background-color: #f4f6f9;
+    font-family: Arial, Helvetica, sans-serif;
+}
+header {
+    margin-left: 275px;
+    width: calc(100% - 275px);
+    height: 85px;
+    background-color: #ffffff;
+    border-bottom: 1px solid #dcdcdc;
+    display: flex;
+    align-items: center;
+    padding-left: 35px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+}
+#titulo-header {
+    color: #1f1f1f;
+    font-size: 28px;
+    font-weight: bold;
+    margin: 0;
+}
+#painel {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 275px;
+    height: 100vh;
+    background: linear-gradient(180deg, #0a4da3 0%, #032049 100%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding-top: 45px;
+    box-shadow: 2px 0 8px rgba(0,0,0,0.25);
+}
+#titulo1 {
+    color: white;
+    font-size: 30px;
+    margin-bottom: 8px;
+}
+span.subtitle {
+    color: rgba(255,255,255,0.85);
+    font-size: 16px;
+    font-weight: bold;
+    text-align: center;
+    letter-spacing: 1px;
+    margin-bottom: 35px;
+    display: block;
+}
+.menu-btn{
+    display:block;
+    padding:12px 15px;
+    margin-bottom:10px;
+    text-decoration:none;
+    color:white;
+    border-radius:6px;
+    transition:0.2s;
+    width: 85%;
+    text-align: center;
+}
+
+.menu-btn:hover{
+    background:#374151;
+}
+
+.menu-btn.active {
+    background-color: rgba(255,255,255,0.20);
+}
+section {
+    margin-left: 305px;
+    margin-top: 30px;
+    margin-right: 35px;
+    background-color: #ffffff;
+    border-radius: 6px;
+    padding: 25px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    margin-bottom: 30px;
+}
+table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+}
+thead { background-color: #f1f3f5; }
+th {
+    color: #333;
+    font-size: 14px;
+    font-weight: bold;
+    text-align: left;
+    padding: 15px;
+    border-bottom: 2px solid #dcdcdc;
+}
+td {
+    color: #444;
+    font-size: 14px;
+    padding: 15px;
+    border-bottom: 1px solid #ececec;
+}
+.status-pendente {
+    background-color: #fff3cd;
+    color: #856404;
+    padding: 5px 10px;
+    border-radius: 4px;
+    font-size: 13px;
+    font-weight: bold;
+}
+.status-aprovado {
+    background-color: #d4edda;
+    color: #155724;
+    padding: 5px 10px;
+    border-radius: 4px;
+    font-size: 13px;
+    font-weight: bold;
+}
+.status-desaprovado {
+    background-color: #f8d7da;
+    color: #721c24;
+    padding: 5px 10px;
+    border-radius: 4px;
+    font-size: 13px;
+    font-weight: bold;
+}

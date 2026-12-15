@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="pt" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Gerenciar Funcionários - Estoque Fácil</title>
+
+    <link rel="stylesheet"
+          th:href="@{/css/desativar-funcionario.css}">
+</head>
+
+<body>
+
+<div id="painel">
+    <h1 id="titulo1">Estoque Fácil</h1>
+    <span class="subtitle">Painel Administrativo</span>
+
+    <a th:href="@{/dashboard-gerente}" class="menu-btn">Dashboard de gerenciamento</a>
+    <a th:href="@{/analise-gerente}" class="menu-btn">Analisar as solicitações</a>
+    <a th:href="@{/cadastro-funcionario}" class="menu-btn">Cadastrar Funcionário</a>
+    <a th:href="@{/gerenciar-setores}" class="menu-btn">Gerenciar Setores</a>
+    <a th:href="@{/relatorio-financeiro}" class="menu-btn">Gerar Relatório</a>
+    <a th:href="@{/cadastrar-fornecedor}" class="menu-btn">Cadastrar Fornecedor</a>
+    <a th:href="@{/desativar-funcionario}" class="menu-btn">
+        Gerenciar Funcionários
+    </a>
+    <form th:action="@{/logout}" method="post" class="logout-form" style="width: 85%; margin-top: auto; margin-bottom: 25px;">
+        <button type="submit" class="menu-btn logout-btn" style="width: 100%; border: none; cursor: pointer; background: rgba(255,255,255,0.12);">
+            Sair
+        </button>
+    </form>
+</div>
+
+
+<header>
+
+    <div>
+
+        <h1 id="historico">
+            Gerenciar Funcionários
+        </h1>
+
+        <p>
+            Ative ou desative funcionários cadastrados.
+        </p>
+
+    </div>
+
+</header>
+
+<section>
+
+    <div th:if="${erro}" class="mensagem-erro"
+         style="background-color:#fdecea;color:#b71c1c;border:1px solid #f5c2c7;border-radius:6px;padding:12px;margin-bottom:15px;font-weight:bold;">
+        <span th:text="${erro}"></span>
+    </div>
+
+    <div class="area-filtros">
+
+        <input
+                type="text"
+                id="busca"
+                class="input-filtro"
+                placeholder="Buscar por nome ou CPF">
+
+        <button
+                class="btn-filtrar"
+                onclick="filtrar()">
+
+            Buscar
+
+        </button>
+
+    </div>
+
+    <table>
+
+        <thead>
+
+        <tr>
+
+            <th>ID</th>
+            <th>Nome</th>
+            <th>CPF</th>
+            <th>Status</th>
+            <th>Ações</th>
+
+        </tr>
+
+        </thead>
+
+        <tbody id="tabelaFuncionarios">
+
+        <tr th:each="funcionario : ${funcionarios}">
+
+            <td th:text="${funcionario.idFuncionario}"></td>
+
+            <td th:text="${funcionario.nome}"></td>
+
+            <td th:text="${funcionario.cpf}"></td>
+
+            <td>
+
+              <span
+                      th:if="${funcionario.ativo}"
+                      class="status-ativo">
+    Ativo
+</span>
+
+                <span
+                        th:unless="${funcionario.ativo}"
+                        class="status-inativo">
+    Inativo
+</span>
+            </td>
+
+            <td>
+
+                <form
+                        th:action="@{/desativar-funcionario/{id}(id=${funcionario.idFuncionario})}"
+                        method="post">
+
+                    <button
+                            type="submit"
+                            class="btn-acao"
+                            th:text="${funcionario.ativo} ? 'Desativar' : 'Reativar'">
+
+                    </button>
+
+                </form>
+
+            </td>
+
+        </tr>
+
+        </tbody>
+
+    </table>
+
+</section>
+
+<script>
+
+    function filtrar() {
+
+        let texto = document
+            .getElementById("busca")
+            .value
+            .toLowerCase();
+
+        let linhas = document.querySelectorAll("#tabelaFuncionarios tr");
+
+        linhas.forEach(function(linha){
+
+            let nome = linha.cells[1].innerText.toLowerCase();
+            let cpf = linha.cells[2].innerText.toLowerCase();
+
+            let mostrar =
+                nome.includes(texto) ||
+                cpf.includes(texto);
+
+            linha.style.display =
+                mostrar ? "" : "none";
+
+        });
+
+    }
+
+</script>
+
+</body>
+</html>

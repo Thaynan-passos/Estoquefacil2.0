@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="pt" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Entrada de Materiais - Estoque Fácil</title>
+    <link rel="stylesheet" href="/static/css/entrada-materiais.css" th:href="@{/css/entrada-materiais.css}"/>
+</head>
+<body>
+  <div id="painel">
+    <h1 id="titulo1">Estoque Fácil</h1>
+    <span class="subtitle">Painel do Almoxarife</span>
+      <a th:href="@{/dashboard-almoxarife}" class="menu-btn">Dashboard do almoxarifado</a>
+
+      <a th:href="@{/controle-estoque}" class="menu-btn">Controle de Estoque</a>
+
+      <a th:href="@{/entrada-materiais}" class="menu-btn">Entrada de Materiais</a>
+
+      <a th:href="@{/saidas-materiais}" class="menu-btn">Saída de Materiais</a>
+
+      <a th:href="@{/inventario}" class="menu-btn">Inventário do almoxarifado</a>
+      <a th:href="@{/cadastrar-produto}" class="menu-btn">
+          Cadastrar um Produto
+      </a>
+      <form th:action="@{/logout}" method="post" class="logout-form" style="width: 85%; margin-top: auto; margin-bottom: 25px;">
+          <button type="submit" class="menu-btn logout-btn" style="width: 100%; border: none; cursor: pointer; background: rgba(255,255,255,0.12);">
+              Sair
+          </button>
+      </form>
+  </div>
+  <header>
+      <div>
+          <h1 id="titulo-header">Registro de Entrada</h1>
+      </div>
+  </header>
+  <section>
+
+      <div th:if="${erro}" class="mensagem-erro">
+          <span th:text="${erro}"></span>
+      </div>
+
+      <form th:action="@{/entrada}" method="post">
+
+          <div class="form-grid">
+              <div class="form-group full-width">
+                  <label>Produto/Lote</label>
+                  <select name="loteId" required>
+                      <option value="" disabled selected>Selecione...</option>
+                      <option th:each="l : ${lotes}"
+                              th:value="${l.idLote}"
+                              th:text="${l.produto != null ? l.produto.nome + ' (Lote ' + l.numeroLote + ' - Estoque: ' + l.quantidade + ')' : 'Lote ' + l.numeroLote}">
+                      </option>
+                  </select>
+                  <p th:if="${#lists.isEmpty(lotes)}">Nenhum lote disponível no momento.</p>
+              </div>
+
+              <div class="form-group">
+                  <label>Quantidade</label>
+                  <input type="number" name="quantidade" min="1" required>
+              </div>
+
+              <div class="form-group">
+                  <label>Data da Movimentação</label>
+                  <input type="date" name="dataMovimentacao" required>
+              </div>
+
+              <div class="form-group full-width">
+                  <label>Descrição</label>
+                  <input type="text" name="descricao" required>
+              </div>
+
+          </div>
+
+          <div class="botoes-acao">
+              <button type="reset" class="btn-cancelar">Cancelar</button>
+              <button type="submit" class="btn-salvar">Confirmar Entrada</button>
+          </div>
+
+      </form>
+  </section>
+</body>
+</html>
+

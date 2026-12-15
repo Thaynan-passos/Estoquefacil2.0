@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="pt" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Análise de Solicitações - Estoque Fácil</title>
+
+    <link rel="stylesheet" href="/static/css/analise-gerente.css" th:href="@{/css/analise-gerente.css}"/>
+</head>
+<body>
+
+<div id="painel">
+    <h1 id="titulo1" >Estoque Fácil</h1>
+    <span class="subtitle">Painel Administrativo</span>
+    <a th:href="@{/dashboard-gerente}" class="menu-btn">Dashboard de gerenciamento</a>
+    <a th:href="@{/analise-gerente}" class="menu-btn">Analisar as solicitações</a>
+    <a th:href="@{/cadastro-funcionario}" class="menu-btn">Cadastrar Funcionário</a>
+    <a th:href="@{/gerenciar-setores}" class="menu-btn">Gerenciar Setores</a>
+    <a th:href="@{/relatorio-financeiro}" class="menu-btn">Gerar Relatório</a>
+    <a th:href="@{/cadastrar-fornecedor}" class="menu-btn">Cadastrar Fornecedor</a>
+    <a th:href="@{/desativar-funcionario}" class="menu-btn">
+        Gerenciar Funcionários
+    </a>
+    <form th:action="@{/logout}" method="post" class="logout-form" style="width: 85%; margin-top: auto; margin-bottom: 25px;">
+        <button type="submit" class="menu-btn logout-btn" style="width: 100%; border: none; cursor: pointer; background: rgba(255,255,255,0.12);">
+            Sair
+        </button>
+    </form>
+</div>
+
+<header>
+    <div>
+        <h1 id="historico">Análise de Solicitações</h1>
+        <p>Gerencie requisições e consulte o histórico de aprovações do setor</p>
+    </div>
+</header>
+
+<section>
+    <div class="area-filtros">
+        <input id="busca" type="text" class="input-filtro" placeholder="Buscar por código, produto ou solicitante...">
+        <select id="setor-filtro" class="select-filtro">
+            <option value="">Todos os Setores</option>
+            <option th:each="s : ${setores}"
+                    th:value="${#strings.toLowerCase(s.nomeSetor)}"
+                    th:text="${s.nomeSetor}">
+            </option>
+        </select>
+        <select id="status-filtro" class="select-filtro">
+            <option value="">Qualquer Status</option>
+            <option value="pendente">Pendente</option>
+            <option value="aprovado">Aprovado</option>
+            <option value="negado">Negado / Recusado</option>
+        </select>
+        <button class="btn-filtrar" onclick="filtrarAnalise()">Filtrar</button>
+    </div>
+
+    <div class="topo-tabela">
+        <h2>Solicitações Pendentes</h2>
+    </div>
+
+    <table style="margin-bottom: 40px;">
+        <thead>
+        <tr>
+            <th>Código</th>
+            <th>Solicitante</th>
+            <th>Setor</th>
+            <th>Produto</th>
+            <th>Descrição</th>
+            <th>Data</th>
+            <th>Qtd</th>
+            <th>Status</th>
+            <th>Ações</th>
+        </tr>
+        </thead>
+        <tbody id="corpo-pendentes">
+        <tr class="linha-tabela" th:each="req : ${pendentes}">
+
+            <td th:text="${req.idRequisicao}"></td>
+
+            <td th:text="${req.funcionario.nome}"></td>
+
+            <td th:text="${req.setor.nomeSetor}"></td>
+
+            <td th:text="${#lists.size(req.produtos) > 0 ? req.produtos[0].produto.nome : ''}"></td>
+
+            <td>
+                <span class="descricao" th:text="${req.motivo}"></span>
+            </td>
+
+            <td th:text="${#temporals.format(req.dataRequisicao, 'dd/MM/yyyy')}"></td>
+
+            <td th:text="${#lists.size(req.produtos) > 0 ? req.produtos[0].quantidadeSolicitada : 0}"></td>
+
+            <td>
+                <span class="status-pendente">Pendente</span>
+            </td>
+            <td>
+                <form th:action="@{'/requisicao/aprovar/' + ${req.idRequisicao}}" method="post" style="margin-bottom: 8px;">
+                    <button type="submit" class="btn-acao btn-aprovar">
+                        Aprovar
+                    </button>
+                </form>
+
+                <form th:action="@{'/requisicao/rejeitar/' + ${req.idRequisicao}}" method="post">
+                    <button type="submit" class="btn-acao btn-rejeitar">
+                        Rejeitar
+                    </button>
+                </form>
+            </td>
+        </tr>
+        </tbody>
+    </table>
+
+    <div class="topo-tabela">
+        <h2>Conclusão das Solicitações</h2>
+    </div>
+
+    <table>
+        <thead>
+        <tr>
+            <th>Código</th>
+            <th>Solicitante</th>
+            <th>Setor</th>
+            <th>Produto</th>
+            <th>Descrição</th>
+            <th>Data</th>
+            <th>Qtd</th>
+            <th>Status Final</th>
+            <th>Código de Retirada</th>
+        </tr>
+        </thead>
+
+        <tbody id="corpo-historico">
+        <tr class="linha-tabela" th:each="req : ${historico}">
+
+            <td th:text="${req.idRequisicao}"></td>
+
+            <td th:text="${req.funcionario.nome}"></td>
+
+            <td th:text="${req.setor.nomeSetor}"></td>
+
+            <td th:text="${#lists.size(req.produtos) > 0 ? req.produtos[0].produto.nome : ''}"></td>
+
+            <td>
+                <span class="descricao" th:text="${req.motivo}"></span>
+            </td>
+
+            <td th:text="${#temporals.format(req.dataRequisicao, 'dd/MM/yyyy')}"></td>
+
+            <td th:text="${#lists.size(req.produtos) > 0 ? req.produtos[0].quantidadeSolicitada : 0}"></td>
+
+            <td>
+        <span th:classappend="
+            ${req.status == T(com.EstoqueFacil.EstoqueFacil.model.Status).APROVADO} ? 'status-aprovado' :
+            (${req.status == T(com.EstoqueFacil.EstoqueFacil.model.Status).NEGADO} ? 'status-desaprovado' : 'status-pendente')"
+              th:text="${req.status}">
+        </span>
+            </td>
+
+            <td>
+                <span th:if="${req.codigoRetirada != null}">
+                    <code th:text="${req.codigoRetirada}"
+                          style="background:#eef2ff;color:#1e3a8a;padding:3px 7px;border-radius:4px;font-weight:bold;"></code>
+                    <small th:if="${req.codigoUtilizado}" style="color:#6b7280;display:block;">Utilizado</small>
+                    <small th:unless="${req.codigoUtilizado}" style="color:#15803d;display:block;">Disponível</small>
+                </span>
+                <span th:if="${req.codigoRetirada == null}">-</span>
+            </td>
+
+        </tr>
+        </tbody>
+    </table>
+
+</section>
+<script>
+    function filtrarAnalise() {
+        const texto = document.getElementById('busca').value.toLowerCase();
+        const setor = document.getElementById('setor-filtro').value.toLowerCase();
+        const status = document.getElementById('status-filtro').value.toLowerCase();
+
+        const linhasPendentes = document.querySelectorAll('#corpo-pendentes tr');
+        linhasPendentes.forEach(row => {
+            const codigo = row.cells[0]?.innerText.toLowerCase() || '';
+            const solicitante = row.cells[1]?.innerText.toLowerCase() || '';
+            const setorRow = row.cells[2]?.innerText.toLowerCase() || '';
+            const produto = row.cells[3]?.innerText.toLowerCase() || '';
+            const statusRow = 'pendente';
+
+            const matchesTexto = texto === '' || codigo.includes(texto) || solicitante.includes(texto) || produto.includes(texto);
+            const matchesSetor = setor === '' || setorRow === setor;
+            const matchesStatus = status === '' || statusRow === status;
+
+            row.style.display = matchesTexto && matchesSetor && matchesStatus ? '' : 'none';
+        });
+
+        const linhasHistorico = document.querySelectorAll('#corpo-historico tr');
+        linhasHistorico.forEach(row => {
+            const codigo = row.cells[0]?.innerText.toLowerCase() || '';
+            const solicitante = row.cells[1]?.innerText.toLowerCase() || '';
+            const setorRow = row.cells[2]?.innerText.toLowerCase() || '';
+            const produto = row.cells[3]?.innerText.toLowerCase() || '';
+            const statusRow = row.cells[7]?.innerText.toLowerCase() || '';
+
+            const matchesTexto = texto === '' || codigo.includes(texto) || solicitante.includes(texto) || produto.includes(texto);
+            const matchesSetor = setor === '' || setorRow === setor;
+            const matchesStatus = status === '' || statusRow === status;
+
+            row.style.display = matchesTexto && matchesSetor && matchesStatus ? '' : 'none';
+        });
+    }
+
+    document.getElementById('busca').addEventListener('input', filtrarAnalise);
+    document.getElementById('setor-filtro').addEventListener('change', filtrarAnalise);
+    document.getElementById('status-filtro').addEventListener('change', filtrarAnalise);
+</script>
+</body>
+</html>

@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="pt" xmlns:th="http://www.thymeleaf.org">
+<head>
+	<meta charset="UTF-8">
+	<title>Controle de Estoque - Estoque Fácil</title>
+
+	<link rel="stylesheet"
+	      href="/static/css/controle-estoque.css"
+	      th:href="@{/css/controle-estoque.css}"/>
+</head>
+
+<body>
+
+<div id="painel">
+
+	<h1 id="titulo1">Estoque Fácil</h1>
+	<span class="subtitle">Painel do Almoxarife</span>
+
+	<a th:href="@{/dashboard-almoxarife}" class="menu-btn">Dashboard do almoxarifado</a>
+
+	<a th:href="@{/controle-estoque}" class="menu-btn">Controle de Estoque</a>
+
+	<a th:href="@{/entrada-materiais}" class="menu-btn">Entrada de Materiais</a>
+
+	<a th:href="@{/saidas-materiais}" class="menu-btn">Saída de Materiais</a>
+
+	<a th:href="@{/inventario}" class="menu-btn">Inventário do almoxarifado</a>
+
+	<a th:href="@{/cadastrar-produto}" class="menu-btn">
+		Cadastrar um Produto
+	</a>
+	<form th:action="@{/logout}" method="post" class="logout-form" style="width: 85%; margin-top: auto; margin-bottom: 25px;">
+		<button type="submit" class="menu-btn logout-btn" style="width: 100%; border: none; cursor: pointer; background: rgba(255,255,255,0.12);">
+			Sair
+		</button>
+	</form>
+</div>
+
+<header>
+
+	<div>
+
+		<h1 id="historico">Controle de Estoque</h1>
+
+		<p>
+			Monitore quantidades, registre entradas e saídas de materiais.
+		</p>
+
+	</div>
+
+</header>
+
+<section>
+
+	<div class="area-filtros">
+
+		<input
+				type="text"
+				id="busca"
+				class="input-filtro"
+				placeholder="Buscar produto...">
+
+		<select id="categoria" class="select-filtro">
+
+			<option value="">Todas Categorias</option>
+
+			<option
+					th:each="categoria : ${categorias}"
+					th:value="${categoria}"
+					th:text="${categoria}">
+			</option>
+
+		</select>
+
+		<button class="btn-filtrar"
+		        onclick="filtrar()">
+			Filtrar
+		</button>
+
+	</div>
+
+	<div class="topo-tabela">
+
+		<h2>Itens em Estoque</h2>
+
+	</div>
+
+	<table>
+
+		<thead>
+
+		<tr>
+
+			<th>Código</th>
+			<th>Produto</th>
+			<th>Categoria</th>
+			<th>Quantidade</th>
+			<th>Status</th>
+			<th>Ações</th>
+
+		</tr>
+
+		</thead>
+
+		<tbody id="corpo-estoque">
+
+		<tr
+				th:each="item : ${inventario}"
+				class="linha-tabela">
+
+			<td th:text="${item.produto.idProduto}"></td>
+
+			<td th:text="${item.produto.nome}"></td>
+
+			<td th:text="${item.produto.classificacao}"></td>
+
+			<td>
+
+                <span
+						class="qtd-badge"
+
+		                th:classappend="${item.quantidadeTotal == 0} ? ' qtd-baixa' :
+                                        (${item.quantidadeTotal <= 10} ? ' qtd-baixa' : ' qtd-ok')"
+
+		                th:text="${item.quantidadeTotal}">
+                </span>
+
+			</td>
+
+			<td>
+
+                <span
+						th:if="${item.quantidadeTotal == 0}"
+		                style="color:red;font-weight:bold;">
+
+                    Sem estoque
+
+                </span>
+
+				<span
+						th:if="${item.quantidadeTotal > 0 and item.quantidadeTotal <= 10}"
+						style="color:orange;font-weight:bold;">
+
+                    Estoque Baixo
+
+                </span>
+
+				<span
+						th:if="${item.quantidadeTotal > 10}"
+						style="color:green;font-weight:bold;">
+
+                    Disponível
+
+                </span>
+
+			</td>
+
+			<td class="acoes">
+
+				<a
+						class="btn-edit"
+						th:href="@{/controle-estoque/editar/{id}(id=${item.produto.idProduto})}">
+
+					Editar
+
+				</a>
+
+			</td>
+
+		</tr>
+
+		</tbody>
+
+	</table>
+
+</section>
+
+<script>
+
+	function filtrar() {
+
+		let texto =
+				document.getElementById("busca")
+						.value
+						.toLowerCase();
+
+		let categoria =
+				document.getElementById("categoria")
+						.value
+						.toLowerCase();
+
+		let linhas =
+				document.querySelectorAll("#corpo-estoque tr");
+
+		linhas.forEach(function (linha) {
+
+			let codigo =
+					linha.cells[0].innerText.toLowerCase();
+
+			let produto =
+					linha.cells[1].innerText.toLowerCase();
+
+			let cat =
+					linha.cells[2].innerText.toLowerCase();
+
+			let mostrar = true;
+
+			if (texto !== "") {
+
+				mostrar =
+						codigo.includes(texto)
+						|| produto.includes(texto);
+
+			}
+
+			if (mostrar && categoria !== "") {
+
+				mostrar =
+						cat === categoria;
+
+			}
+
+			linha.style.display =
+					mostrar ? "" : "none";
+
+		});
+
+	}
+
+</script>
+
+</body>
+</html>

@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="pt-br" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Minhas Solicitações</title>
+
+    <link rel="stylesheet" href="/static/css/minhas-solicitacoes.css" th:href="@{/css/minhas-solicitacoes.css}"/>
+</head>
+
+<body>
+
+<div id="painel">
+
+    <h1 id="titulo1">Estoque Fácil</h1>
+    <span class="subtitle">Painel Financeiro</span>
+
+    <a th:href="@{/dashboard-funcionario}" class="menu-btn">
+        Dashboard do Financeiro
+    </a>
+    <a th:href="@{/requisicoes}" class="menu-btn">
+        Pedir uma nova Requisição
+    </a>
+    <a th:href="@{/historico-requisicoes}" class="menu-btn">
+        Histórico de requisições
+    </a>
+    <a th:href="@{/minhas-solicitacoes}" class="menu-btn">
+        Minhas Solicitações
+    </a>
+    <form th:action="@{/logout}" method="post" class="logout-form" style="width: 85%; margin-top: auto; margin-bottom: 25px;">
+        <button type="submit" class="menu-btn logout-btn" style="width: 100%; border: none; cursor: pointer; background: rgba(255,255,255,0.12);">
+            Sair
+        </button>
+    </form>
+
+</div>
+
+<header>
+    <h1 id="titulo-header">Minhas Solicitações</h1>
+</header>
+
+<section>
+
+    <div class="filtros">
+
+        <input type="text" placeholder="Pesquisar Produto">
+
+        <select>
+            <option value="">Todos os Status</option>
+            <option value="PENDENTE">Pendente</option>
+            <option value="APROVADO">Aprovada</option>
+            <option value="NEGADO">Recusada</option>
+        </select>
+
+    </div>
+
+    <div class="tabela-box">
+
+        <table>
+
+            <thead>
+            <tr>
+                <th>Nº</th>
+                <th>Produto</th>
+                <th>Quantidade</th>
+                <th>Data</th>
+                <th>Status</th>
+                <th>Código de Retirada</th>
+            </tr>
+            </thead>
+            <tbody id="tbody-solicitacoes"></tbody>
+
+        </table>
+
+    </div>
+
+</section>
+<script>
+    let requisicoesCache = [];
+
+    document.addEventListener("DOMContentLoaded", async () => {
+
+        const tabId = new URLSearchParams(window.location.search).get("tab");
+        const tabQuery = tabId ? "?tab=" + encodeURIComponent(tabId) : "";
+        const response = await fetch("/requisicao/minhas" + tabQuery);
+        requisicoesCache = await response.json();
+
+        renderTabela(requisicoesCache);
+    });
+
+    function renderTabela(lista) {
+
+        const tbody = document.getElementById("tbody-solicitacoes");
+        tbody.replaceChildren();
+
+        lista.forEach(req => {
+
+            const produto = req.produtos?.[0]?.produto?.nome || "N/A";
+            const quantidade = req.produtos?.[0]?.quantidadeSolicitada || 0;
+
+            let statusClass = "";
+
+            if (req.status === "APROVADO") statusClass = "status-aprovada";
+            if (req.status === "PENDENTE") statusClass = "status-pendente";
+            if (req.status === "NEGADO") statusClass = "status-recusada";
+
+            const data = req.dataRequisicao
+                ? (String(req.dataRequisicao).includes("-")
+                    ? String(req.dataRequisicao).split("T")[0].split("-").reverse().join("/")
+                    : String(req.dataRequisicao))
+                : "";
+
+            const tr = document.createElement("tr");
+
+            const tdId = document.createElement("td");
+            tdId.textContent = req.idRequisicao ?? "";
+
+            const tdProduto = document.createElement("td");
+            tdProduto.textContent = produto;
+
+            const tdQuantidade = document.createElement("td");
+            tdQuantidade.textContent = quantidade;
+
+            const tdData = document.createElement("td");
+            tdData.textContent = data;
+
+            const tdStatus = document.createElement("td");
+            tdStatus.className = statusClass;
+            tdStatus.textContent = req.status ?? "";
+
+            const tdCodigo = document.createElement("td");
+            if (req.codigoRetirada) {
+                if (req.codigoUtilizado) {
+                    const s = document.createElement("s");
+                    s.textContent = req.codigoRetirada;
+                    tdCodigo.appendChild(s);
+                    tdCodigo.append(" (Utilizado)");
+                } else {
+                    const code = document.createElement("code");
+                    code.textContent = req.codigoRetirada;
+                    code.style.cssText = "background:#e8f5e9;color:#1b5e20;padding:4px 8px;border-radius:4px;font-weight:bold;letter-spacing:1px;";
+                    tdCodigo.appendChild(code);
+                }
+            } else {
+                tdCodigo.textContent = "-";
+            }
+
+            tr.append(tdId, tdProduto, tdQuantidade, tdData, tdStatus, tdCodigo);
+            tbody.appendChild(tr);
+        });
+    }
+
+    document.querySelector(".filtros input").addEventListener("input", function () {
+
+        const valor = this.value.toLowerCase();
+
+        const filtrado = requisicoesCache.filter(req => {
+
+            const produto = req.produtos?.[0]?.produto?.nome || "";
+
+            return produto.toLowerCase().includes(valor);
+        });
+
+        renderTabela(filtrado);
+    });
+
+    document.querySelector(".filtros select").addEventListener("change", function () {
+
+        const valor = this.value.toLowerCase();
+
+        if (valor === "") {
+            renderTabela(requisicoesCache);
+            return;
+        }
+
+        const filtrado = requisicoesCache.filter(req =>
+            (req.status || "").toLowerCase() === valor
+        );
+
+        renderTabela(filtrado);
+    });
+</script>
+</body>
+</html>
+

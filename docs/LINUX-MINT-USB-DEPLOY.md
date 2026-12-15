@@ -1,0 +1,86 @@
+# Guia de Implantação Portátil (Linux Mint USB & Rede LAN Restrita)
+
+Este guia descreve como preparar e executar os 3 nós (`NODE-01`, `NODE-02`, `NODE-03`) do **EstoqueFácil 2.0** sem Docker, sem Kubernetes, sem acesso contínuo à internet e **sem privilégios de administrador (`root`)**.
+
+---
+
+## 1. Requisitos Mínimos por Nó
+
+- **CPU:** x86_64 dual-core (ex.: Intel Core i3 / Celeron / equivalente legado).
+- **RAM:** 1 GB livre (~250–384 MB para JVM com `-Xmx384m` + ~64–128 MB para PostgreSQL).
+- **Armazenamento:** ~1,2 GB para runtime portátil + aplicação + dados iniciais.
+- **Rede:** Cabo Ethernet na mesma sub-rede LAN com **apenas 1 porta TCP da aplicação** liberada entre os 3 nós (padrão `8080`) e opcionalmente porta `3000` para acesso ao frontend estático. A porta `5432` do PostgreSQL permanece restrita a `127.0.0.1`.
+
+---
+
+## 2. Gerando o Pacote Portátil
+
+Em uma máquina Linux (ou WSL) com JDK 21+ e Maven:
+
+```bash
+./scripts/build-portable-bundle.sh ./portable-dist
+```
+
+O comando gera `portable-dist/` contendo:
+- `EstoqueFacil-0.0.1-SNAPSHOT.jar`
+- `runtime/jre21/` (JRE reduzido via `jlink`, independente do Java do sistema)
+- `frontend/` (SPA estática offline)
+- `scripts/` (automação completa em Bash)
+- `config/` (`node-01.env.example`, `node-02.env.example`, `node-03.env.example`)
+
+> **PostgreSQL portátil sem `root`:** Caso o computador alvo não permita instalar pacotes (`apt install postgresql`), copie os binários extraídos do PostgreSQL 17 Linux x86_64 para `portable-dist/runtime/pgsql/` (`bin/` e `lib/`). O script `scripts/start-node.sh` detecta automaticamente `runtime/pgsql/bin` e inicializa o banco em espaço de usuário usando socket UNIX em `run/pgsock` (sem tocar em `/var/run/postgresql` ou `/var/lib/postgresql`).
+
+---
+
+## 3. Opções de Implantação em Pendrive USB (Linux Mint)
+
+### Opção A — Linux Mint Live USB (Sem Persistência)
+Indicada quando não é permitido instalar o SO no disco local nem alterar configurações permanentes:
+1. Inicialize o computador pelo Live USB do Linux Mint.
+2. Conecte o **SSD externo USB** (ou segunda mídia com o pacote `portable-dist/`).
+3. Em caso de Live USB puro, mantenha **PGDATA e BACKUP_DIR apontando para o SSD externo** para que os dados não se percam ao desligar.
+4. Execute:
+   ```bash
+   ./scripts/identify-node.sh
+   ./scripts/detect-network.sh
+   ./scripts/configure-node.sh --node-id 1 --self-ip 192.168.0.11 \
+     --peers "http://192.168.0.12:8080,http://192.168.0.13:8080" \
+     --secret "SEGREDO_FORTE_3_NOS" \
+     --pgdata /media/mint/SSD_EXTERNO/pgdata-node01 \
+     --backup-dir /media/mint/SSD_EXTERNO/backups
+   ./scripts/start-node.sh
+   ```
+
+### Opção B — Linux Mint Persistent USB
+Indicada quando se deseja preservar `.env.properties`, identidade do nó (`NODE-01/02/03`) e dependências no próprio dispositivo USB:
+1. Crie o pendrive com partição de persistência (`casper-rw`) ou instalação completa do Linux Mint em SSD USB.
+2. Copie `portable-dist/` para `/home/mint/estoquefacil` (ou para o SSD externo).
+3. Configure cada pendrive com seu respectivo arquivo `.env.properties` (`NODE-01`, `NODE-02`, `NODE-03`).
+4. **Recomendação de hardware:** Pendrives flash comuns têm baixa taxa de IOPS aleatórios e desgaste rápido de escrita (especialmente com `synchronous_commit = on` e WAL do PostgreSQL). **Utilize preferencialmente um SSD externo USB 3.0** para `PGDATA` e `BACKUP_DIR`.
+
+---
+
+## 4. Restrições Corporativas e Contingência
+
+- **Bloqueio de boot via USB / Secure Boot:** Caso a BIOS impeça boot USB, copie a pasta `portable-dist/` diretamente para o diretório do usuário no Linux ou Windows existente (sem privilégios de administrador) e execute via `start-node.sh`.
+- **Bloqueio de multicast/broadcast na LAN:** Não é necessário multicast. O `discover-nodes.sh` suporta fallback direto pela lista manual `CLUSTER_PEERS` em `.env.properties`.
+- **DHCP vs IP Estático:** Se a LAN usar DHCP sem reserva de IP e os IPs mudarem após reinício, atualize `CLUSTER_SELF_URL`, `CLUSTER_PEERS` e `frontend/config.json` (ou pela tela **Configurar Nós LAN** no navegador) e reinicie com `./scripts/stop-node.sh && ./scripts/start-node.sh`.
+
+---
+
+## 5. Resumo dos Scripts em `scripts/`
+
+| Script | Finalidade |
+|---|---|
+| `identify-node.sh` | Exibe CPU, RAM, disco, interfaces e identidade configurada |
+| `detect-network.sh` | Detecta interface cabeada, IPv4, CIDR e gateway |
+| `configure-node.sh` | Gera `.env.properties` para `NODE-01`, `NODE-02` ou `NODE-03` |
+| `discover-nodes.sh` | Testa peers configurados ou varre sub-rede via TCP unicast |
+| `check-connectivity.sh` | Valida HTTP `/api/cluster/health`, latência e autenticação `X-Cluster-Token` |
+| `start-node.sh` | Inicia PostgreSQL local (sem root), Backend Java e Frontend |
+| `stop-node.sh` | Encerra Frontend, Backend e PostgreSQL local com segurança |
+| `verify-sync.sh` | Consulta líder, termo, quórum e saúde nos 3 nós |
+| `monitor-cluster.sh` | Painel contínuo de saúde no terminal |
+| `backup.sh` | Executa `pg_dump -Fc`, valida `SHA-256` + `pg_restore --list` e aplica retenção |
+| `restore.sh` | Valida `SHA-256` e restaura o banco a partir de `.dump` |
+| `recover-node.sh` | Reinicia e reintegra um nó após falha abrupta |

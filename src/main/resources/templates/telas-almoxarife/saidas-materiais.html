@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="pt-br" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Saída de Materiais</title>
+    <link rel="stylesheet" href="/static/css/saidas-materiais.css" th:href="@{/css/saidas-materiais.css}"/>
+</head>
+
+<body>
+
+<div id="painel">
+
+    <h1 id="titulo1">Estoque Fácil</h1>
+    <span class="subtitle">Painel do Almoxarife</span>
+
+    <a th:href="@{/dashboard-almoxarife}" class="menu-btn">Dashboard do almoxarifado</a>
+
+    <a th:href="@{/controle-estoque}" class="menu-btn">Controle de Estoque</a>
+
+    <a th:href="@{/entrada-materiais}" class="menu-btn">Entrada de Materiais</a>
+
+    <a th:href="@{/saidas-materiais}" class="menu-btn">Saída de Materiais</a>
+
+    <a th:href="@{/inventario}" class="menu-btn">Inventário do almoxarifado</a>
+    <a th:href="@{/cadastrar-produto}" class="menu-btn">
+        Cadastrar um Produto
+    </a>
+    <form th:action="@{/logout}" method="post" class="logout-form" style="width: 85%; margin-top: auto; margin-bottom: 25px;">
+        <button type="submit" class="menu-btn logout-btn" style="width: 100%; border: none; cursor: pointer; background: rgba(255,255,255,0.12);">
+            Sair
+        </button>
+    </form>
+</div>
+
+<header>
+    <h1 id="titulo-header">Saída de Materiais</h1>
+</header>
+
+<section>
+    <div th:if="${sucesso}"
+         style="background-color:#e8f5e9;color:#2e7d32;border:1px solid #a5d6a7;border-radius:6px;padding:12px;margin-bottom:15px;font-weight:bold;">
+        <span th:text="${sucesso}"></span>
+    </div>
+
+    <div th:if="${erro}" class="mensagem-erro">
+        <span th:text="${erro}"></span>
+    </div>
+
+    <div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;padding:18px;margin-bottom:24px;">
+        <h2 style="margin-top:0;margin-bottom:10px;">Retirada por Código de Requisição</h2>
+        <p style="margin-top:0;color:#475569;font-size:14px;">
+            Informe o código de uso único apresentado pelo solicitante para aprovar a retirada automaticamente.
+        </p>
+
+        <form th:action="@{/saidas-materiais}" method="get" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+            <input type="hidden" name="tab" th:value="${param.tab}" th:if="${param.tab != null}">
+            <input type="text" name="codigo" th:value="${codigoBuscado}"
+                   placeholder="Ex.: RET-8X4K2M" maxlength="16" required
+                   style="flex:1;min-width:200px;text-transform:uppercase;">
+            <button type="submit" class="btn-salvar" style="width:auto;padding:10px 18px;">Buscar Código</button>
+        </form>
+
+        <div th:if="${erroCodigo}" class="mensagem-erro" style="margin-top:12px;">
+            <span th:text="${erroCodigo}"></span>
+        </div>
+
+        <div th:if="${requisicaoEncontrada != null and itemRequisicao != null}"
+             style="margin-top:16px;padding:14px;background:#ffffff;border:1px solid #86efac;border-radius:6px;">
+            <p style="margin:4px 0;"><strong>Requisição:</strong> #<span th:text="${requisicaoEncontrada.idRequisicao}"></span>
+                | <strong>Código:</strong> <code th:text="${requisicaoEncontrada.codigoRetirada}"></code></p>
+            <p style="margin:4px 0;"><strong>Solicitante:</strong> <span th:text="${requisicaoEncontrada.funcionario.nome}"></span>
+                | <strong>Setor:</strong> <span th:text="${requisicaoEncontrada.setor.nomeSetor}"></span></p>
+            <p style="margin:4px 0;"><strong>Produto:</strong> <span th:text="${itemRequisicao.produto.nome}"></span>
+                | <strong>Quantidade Solicitada:</strong> <span th:text="${itemRequisicao.quantidadeSolicitada}"></span></p>
+            <p style="margin:4px 0;"><strong>Motivo:</strong> <span th:text="${requisicaoEncontrada.motivo}"></span></p>
+
+            <p th:if="${#lists.isEmpty(lotesCompativeis)}"
+               style="color:#b91c1c;font-weight:bold;margin-top:10px;">
+                Nenhum lote possui estoque suficiente para atender esta quantidade solicitada.
+            </p>
+
+            <form th:if="${!#lists.isEmpty(lotesCompativeis)}"
+                  th:action="@{/saidas-materiais/retirar-codigo}" method="post" style="margin-top:12px;">
+                <input type="hidden" name="codigo" th:value="${requisicaoEncontrada.codigoRetirada}">
+                <div class="form-group">
+                    <label>Selecione o Lote para Baixa</label>
+                    <select name="loteId" required>
+                        <option th:each="l : ${lotesCompativeis}"
+                                th:value="${l.idLote}"
+                                th:text="${'Lote ' + l.numeroLote + ' (Estoque disponível: ' + l.quantidade + ')'}">
+                        </option>
+                    </select>
+                </div>
+                <div class="botoes-acao" style="margin-top:10px;">
+                    <button type="submit" class="btn-salvar" style="background-color:#15803d;">
+                        Aprovar Retirada e Dar Baixa no Estoque
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <h2 style="margin-bottom:12px;">Saída Manual de Materiais</h2>
+
+    <form th:action="@{/saidas-materiais}" method="post">
+
+        <div class="form-grid">
+
+            <div class="form-group">
+                <label>Produto</label>
+                <select name="loteId" required>
+                    <option value="" disabled selected>Selecione...</option>
+
+                    <option th:each="l : ${lotes}"
+                            th:value="${l.idLote}"
+                            th:text="${l.produto != null ? l.produto.nome + ' (Lote ' + l.numeroLote + ' - Estoque: ' + l.quantidade + ')' : 'Lote ' + l.numeroLote}">
+                    </option>
+                </select>
+                <p th:if="${#lists.isEmpty(lotes)}">Nenhum lote disponível para saída no momento.</p>
+            </div>
+
+            <div class="form-group">
+                <label>Quantidade</label>
+                <input type="number" name="quantidade" min="1" required>
+            </div>
+
+            <div class="form-group">
+                <label>Solicitante</label>
+
+                <select id="funcionario" name="funcionarioId" required>
+                    <option value="" selected disabled>Selecione...</option>
+
+                    <option th:each="fs : ${funcionariosSetores}"
+                            th:value="${fs.funcionario.idFuncionario}"
+                            th:data-setor="${fs.setor.nomeSetor}"
+                            th:data-idsetor="${fs.setor.idSetor}"
+                            th:text="${fs.funcionario.nome}">
+                    </option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label>Setor</label>
+
+                <input type="text"
+                       id="nomeSetor"
+                       readonly>
+
+                <input type="hidden"
+                       id="setorId"
+                       name="setorId">
+            </div>
+
+            <div class="form-group full-width">
+                <label>Observações</label>
+                <textarea name="observacoes"></textarea>
+            </div>
+
+        </div>
+
+        <div class="botoes-acao">
+            <button type="submit" class="btn-salvar">Registrar Saída</button>
+        </div>
+
+    </form>
+
+</section>
+
+<script>
+
+    const funcionario = document.getElementById("funcionario");
+    const nomeSetor = document.getElementById("nomeSetor");
+    const setorId = document.getElementById("setorId");
+
+    funcionario.addEventListener("change", function () {
+
+        const opcao = this.options[this.selectedIndex];
+
+        nomeSetor.value = opcao.dataset.setor;
+        setorId.value = opcao.dataset.idsetor;
+
+    });
+
+</script>
+
+</body>
+</html>
+

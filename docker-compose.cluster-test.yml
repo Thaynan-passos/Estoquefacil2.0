@@ -1,0 +1,166 @@
+services:
+
+  db-1:
+    image: postgres:17-alpine
+    container_name: estoquefacil-db-1
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_NAME:-estoquefacil}
+      POSTGRES_USER: ${DB_USER:-estoquefacil}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Defina DB_PASSWORD no .env}
+    volumes:
+      - pg_data_1:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - cluster-net
+
+  db-2:
+    image: postgres:17-alpine
+    container_name: estoquefacil-db-2
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_NAME:-estoquefacil}
+      POSTGRES_USER: ${DB_USER:-estoquefacil}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Defina DB_PASSWORD no .env}
+    volumes:
+      - pg_data_2:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - cluster-net
+
+  db-3:
+    image: postgres:17-alpine
+    container_name: estoquefacil-db-3
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_NAME:-estoquefacil}
+      POSTGRES_USER: ${DB_USER:-estoquefacil}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Defina DB_PASSWORD no .env}
+    volumes:
+      - pg_data_3:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - cluster-net
+
+  app-1:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: estoquefacil-app:latest
+    container_name: estoquefacil-app-1
+    restart: unless-stopped
+    depends_on:
+      db-1:
+        condition: service_healthy
+    ports:
+      - "8081:8080"
+    env_file:
+      - .env
+    environment:
+      SPRING_DOCKER_COMPOSE_ENABLED: "false"
+      DB_HOST: db-1
+      CLUSTER_ENABLED: "true"
+      CLUSTER_NODE_ID: "1"
+      CLUSTER_TOTAL_NODES: "3"
+      CLUSTER_PEERS: "http://app-2:8080,http://app-3:8080"
+      CLUSTER_SYNC_SECRET: ${CLUSTER_SYNC_SECRET:?Defina CLUSTER_SYNC_SECRET no .env}
+      CLUSTER_SEED_ENABLED: "true"
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/8080 && printf \"GET /actuator/health HTTP/1.0\\r\\nHost: localhost\\r\\n\\r\\n\" >&3 && grep -q \"200\" <&3'"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 30s
+    volumes:
+      - ./.env:/app/.env.properties:ro
+    networks:
+      - cluster-net
+
+  app-2:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: estoquefacil-app:latest
+    container_name: estoquefacil-app-2
+    restart: unless-stopped
+    depends_on:
+      db-2:
+        condition: service_healthy
+    ports:
+      - "8082:8080"
+    env_file:
+      - .env
+    environment:
+      SPRING_DOCKER_COMPOSE_ENABLED: "false"
+      DB_HOST: db-2
+      CLUSTER_ENABLED: "true"
+      CLUSTER_NODE_ID: "2"
+      CLUSTER_TOTAL_NODES: "3"
+      CLUSTER_PEERS: "http://app-1:8080,http://app-3:8080"
+      CLUSTER_SYNC_SECRET: ${CLUSTER_SYNC_SECRET:?Defina CLUSTER_SYNC_SECRET no .env}
+      CLUSTER_SEED_ENABLED: "false"
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/8080 && printf \"GET /actuator/health HTTP/1.0\\r\\nHost: localhost\\r\\n\\r\\n\" >&3 && grep -q \"200\" <&3'"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 30s
+    volumes:
+      - ./.env:/app/.env.properties:ro
+    networks:
+      - cluster-net
+
+  app-3:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: estoquefacil-app:latest
+    container_name: estoquefacil-app-3
+    restart: unless-stopped
+    depends_on:
+      db-3:
+        condition: service_healthy
+    ports:
+      - "8083:8080"
+    env_file:
+      - .env
+    environment:
+      SPRING_DOCKER_COMPOSE_ENABLED: "false"
+      DB_HOST: db-3
+      CLUSTER_ENABLED: "true"
+      CLUSTER_NODE_ID: "3"
+      CLUSTER_TOTAL_NODES: "3"
+      CLUSTER_PEERS: "http://app-1:8080,http://app-2:8080"
+      CLUSTER_SYNC_SECRET: ${CLUSTER_SYNC_SECRET:?Defina CLUSTER_SYNC_SECRET no .env}
+      CLUSTER_SEED_ENABLED: "false"
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/8080 && printf \"GET /actuator/health HTTP/1.0\\r\\nHost: localhost\\r\\n\\r\\n\" >&3 && grep -q \"200\" <&3'"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 30s
+    volumes:
+      - ./.env:/app/.env.properties:ro
+    networks:
+      - cluster-net
+
+volumes:
+  pg_data_1:
+  pg_data_2:
+  pg_data_3:
+
+networks:
+  cluster-net:
+    driver: bridge

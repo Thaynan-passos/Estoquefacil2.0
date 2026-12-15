@@ -1,0 +1,67 @@
+services:
+
+  db:
+    image: postgres:17-alpine
+    container_name: estoquefacil-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_NAME:-estoquefacil}
+      POSTGRES_USER: ${DB_USER:-estoquefacil}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Defina DB_PASSWORD no arquivo .env}
+    volumes:
+      - pg_data_aws_cluster:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - estoquefacil-net
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: estoquefacil-app:latest
+    container_name: estoquefacil-app
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      # Exposta para o Application Load Balancer (ALB) e para os outros 2 nós na VPC.
+      # Restrinja a porta 8080 no Security Group da EC2 apenas ao SG do ALB e ao próprio SG do cluster.
+      - "${PORT:-8080}:8080"
+    env_file:
+      - .env
+    environment:
+      SPRING_DOCKER_COMPOSE_ENABLED: "false"
+      DB_HOST: ${DB_HOST:-db}
+      DB_PORT: ${DB_PORT:-5432}
+      DB_SSL_MODE: ${DB_SSL_MODE:-prefer}
+      PORT: "8080"
+      JAVA_OPTS: ${JAVA_OPTS:--XX:MaxRAMPercentage=75.0}
+      CLUSTER_ENABLED: "true"
+      CLUSTER_NODE_ID: ${CLUSTER_NODE_ID:?Defina CLUSTER_NODE_ID (1, 2 ou 3) no arquivo .env}
+      CLUSTER_TOTAL_NODES: ${CLUSTER_TOTAL_NODES:-3}
+      CLUSTER_PEERS: ${CLUSTER_PEERS:?Defina CLUSTER_PEERS com os IPs privados dos outros 2 nós no arquivo .env}
+      CLUSTER_SYNC_SECRET: ${CLUSTER_SYNC_SECRET:?Defina CLUSTER_SYNC_SECRET no arquivo .env}
+      CLUSTER_SEED_ENABLED: ${CLUSTER_SEED_ENABLED:-false}
+      CLUSTER_SYNC_INTERVAL_MS: ${CLUSTER_SYNC_INTERVAL_MS:-3000}
+      CLUSTER_HTTP_TIMEOUT_MS: ${CLUSTER_HTTP_TIMEOUT_MS:-2000}
+      CLUSTER_BATCH_SIZE: ${CLUSTER_BATCH_SIZE:-200}
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/8080 && printf \"GET /actuator/health HTTP/1.0\\r\\nHost: localhost\\r\\n\\r\\n\" >&3 && grep -q \"200\" <&3'"]
+      interval: 15s
+      timeout: 5s
+      retries: 6
+      start_period: 35s
+    networks:
+      - estoquefacil-net
+
+volumes:
+  pg_data_aws_cluster:
+
+networks:
+  estoquefacil-net:
+    driver: bridge

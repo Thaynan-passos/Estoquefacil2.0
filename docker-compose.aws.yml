@@ -1,0 +1,73 @@
+services:
+
+  db:
+    image: postgres:17-alpine
+    container_name: estoquefacil-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_NAME:-estoquefacil}
+      POSTGRES_USER: ${DB_USER:-estoquefacil}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Defina DB_PASSWORD no arquivo .env}
+    volumes:
+      - pg_data_aws:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - estoquefacil-net
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: estoquefacil-app:latest
+    container_name: estoquefacil-app
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file:
+      - .env
+    environment:
+      SPRING_DOCKER_COMPOSE_ENABLED: "false"
+      DB_HOST: ${DB_HOST:-db}
+      DB_PORT: ${DB_PORT:-5432}
+      DB_SSL_MODE: ${DB_SSL_MODE:-prefer}
+      CLUSTER_ENABLED: "false"
+      PORT: "8080"
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/8080 && printf \"GET /actuator/health HTTP/1.0\\r\\nHost: localhost\\r\\n\\r\\n\" >&3 && grep -q \"200\" <&3'"]
+      interval: 15s
+      timeout: 5s
+      retries: 6
+      start_period: 35s
+    networks:
+      - estoquefacil-net
+
+  caddy:
+    image: caddy:2-alpine
+    container_name: estoquefacil-proxy
+    restart: unless-stopped
+    depends_on:
+      app:
+        condition: service_healthy
+    ports:
+      - "80:80"
+      - "443:443"
+    command: caddy reverse-proxy --from ${APP_DOMAIN:-:80} --to app:8080
+    volumes:
+      - caddy_data:/data
+      - caddy_config:/config
+    networks:
+      - estoquefacil-net
+
+volumes:
+  pg_data_aws:
+  caddy_data:
+  caddy_config:
+
+networks:
+  estoquefacil-net:
+    driver: bridge

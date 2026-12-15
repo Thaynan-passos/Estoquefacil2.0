@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Dashboard</title>
+
+   <link rel="stylesheet" href="/static/css/dashboard.css" th:href="@{/css/dashboard.css}"/>
+</head>
+
+<body>
+
+<div id="painel">
+    <h1 id="titulo1">Estoque Fácil</h1>
+    <span class="subtitle">Painel Administrativo</span>
+    <a th:href="@{/dashboard-gerente}" class="menu-btn">Dashboard de gerenciamento</a>
+    <a th:href="@{/analise-gerente}" class="menu-btn">Analisar as solicitações</a>
+    <a th:href="@{/cadastro-funcionario}" class="menu-btn">Cadastrar Funcionário</a>
+    <a th:href="@{/gerenciar-setores}" class="menu-btn">Gerenciar Setores</a>
+    <a th:href="@{/relatorio-financeiro}" class="menu-btn">Gerar Relatório</a>
+    <a th:href="@{/cadastrar-fornecedor}" class="menu-btn">Cadastrar Fornecedor</a>
+    <a th:href="@{/desativar-funcionario}" class="menu-btn">
+        Gerenciar Funcionários
+    </a>
+
+
+    <form th:action="@{/logout}" method="post" class="logout-form">
+        <button type="submit" class="menu-btn logout-btn">
+            Sair
+        </button>
+    </form>
+</div>
+
+<header>
+    <div>
+        <h1 id="titulo-header">Dashboard</h1>
+    </div>
+</header>
+
+<section>
+
+    <div class="cards">
+
+        <div class="card">
+            <h3>Produtos</h3>
+            <span th:text="${totalProdutos}"></span>
+        </div>
+
+        <div class="card">
+            <h3>Funcionários</h3>
+            <span th:text="${totalFuncionarios}"></span>
+        </div>
+
+        <div class="card">
+            <h3>Requisições</h3>
+            <span th:text="${totalRequisicoes}"></span>
+        </div>
+
+        <div class="card">
+            <h3>Estoque Baixo</h3>
+            <span th:text="${estoqueBaixo}"></span>
+        </div>
+
+    </div>
+
+    <div class="atividade-recente">
+
+        <h2>Atividades Recentes</h2>
+
+        <ul>
+            <li th:each="a : ${atividades}" th:text="${a}"></li>
+        </ul>
+
+    </div>
+
+</section>
+
+</body>
+</html>
+

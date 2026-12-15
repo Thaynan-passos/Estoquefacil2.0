@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="pt" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="_csrf" th:if="${_csrf != null}" th:content="${_csrf.token}"/>
+    <meta name="_csrf_header" th:if="${_csrf != null}" th:content="${_csrf.headerName}"/>
+    <title>Nova Requisição - Estoque Fácil</title>
+    <link rel="stylesheet" href="/static/css/requisicoes.css" th:href="@{/css/requisicoes.css}"/>
+</head>
+<body>
+<div id="painel">
+    <h1 id="titulo1">Estoque Fácil</h1>
+    <span class="subtitle">Área do Financeiro</span>
+    <a th:href="@{/dashboard-funcionario}" class="menu-btn">
+        Dashboard do Financeiro
+    </a>
+    <a th:href="@{/requisicoes}" class="menu-btn">
+        Pedir uma nova Requisição
+    </a>
+    <a th:href="@{/historico-requisicoes}" class="menu-btn">
+        Histórico de requisições
+    </a>
+    <a th:href="@{/minhas-solicitacoes}" class="menu-btn">
+        Minhas Solicitações
+    </a>
+    <form th:action="@{/logout}" method="post" class="logout-form" style="width: 85%; margin-top: auto; margin-bottom: 25px;">
+        <button type="submit" class="menu-btn logout-btn" style="width: 100%; border: none; cursor: pointer; background: rgba(255,255,255,0.12);">
+            Sair
+        </button>
+    </form>
+</div>
+<header>
+    <div>
+        <h1 id="titulo-header">Nova Requisição de Material</h1>
+    </div>
+</header>
+<section>
+
+    <div th:if="${erro}" class="mensagem-erro">
+        <span th:text="${erro}"></span>
+    </div>
+
+
+    <form id="form-requisicao" th:action="@{/requisicao}" th:object="${requisicao}" method="post">
+        <div id="mensagem" class="mensagem-escondida"></div>
+        <div class="form-grid">
+            <div class="form-group full-width">
+                <label for="produto">Produto Desejado</label>
+                <select id="produto" name="produto" required>
+                    <option value="" disabled selected>Busque e selecione o produto...</option>
+                    <option th:each="p : ${produtos}"
+                            th:value="${p.idProduto}"
+                            th:text="${p.nome}">
+                    </option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="quantidade">Quantidade</label>
+                <input type="number" id="quantidade" name="quantidade" min="1" placeholder="Ex: 2" required>
+            </div>
+            <div class="form-group">
+                <label for="urgencia">Nível de Urgência</label>
+                <select id="urgencia" name="urgencia" required>
+                    <option value="baixa">Baixa (Rotina)</option>
+                    <option value="media">Média</option>
+                    <option value="alta">Alta (Impacta o trabalho)</option>
+                </select>
+            </div>
+            <div class="form-group full-width">
+                <label for="justificativa">Justificativa da Solicitação</label>
+                <textarea id="justificativa" name="justificativa" placeholder="Explique brevemente o motivo pelo qual você precisa deste material." required></textarea>
+            </div>
+        </div>
+        <div class="botoes-acao">
+            <button type="reset" class="btn-cancelar">Limpar Campos</button>
+            <button type="submit" class="btn-salvar">Enviar Solicitação</button>
+        </div>
+    </form>
+</section>
+
+<div id="popup-sucesso" class="popup-escondido">
+    <div class="popup-conteudo">
+        <span class="fechar-popup" onclick="fecharPopup()">&times;</span>
+        <p>Requisição enviada, aguarde o retorno da gerência.</p>
+    </div>
+</div>
+
+<script>
+    function fecharPopup() {
+        const p = document.getElementById('popup-sucesso');
+        if (p) p.className = 'popup-escondido';
+    }
+
+    // fechar ao clicar fora do conteúdo
+    document.addEventListener('click', function (e) {
+        const popup = document.getElementById('popup-sucesso');
+        if (!popup) return;
+        if (popup.className !== 'popup-visivel') return;
+        const conteudo = popup.querySelector('.popup-conteudo');
+        if (conteudo && !conteudo.contains(e.target)) {
+            fecharPopup();
+        }
+    });
+
+    // fechar com ESC
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') fecharPopup();
+    });
+
+    // Mensagens de sucesso/erro no formulário
+    function mostrarMensagem(tipo, texto) {
+        const el = document.getElementById('mensagem');
+        if (!el) return;
+        el.textContent = texto;
+        el.className = tipo === 'sucesso' ? 'mensagem-sucesso mensagem-visivel' : 'mensagem-erro mensagem-visivel';
+
+        // auto-hide após 5s
+        clearTimeout(window._mensagemTimeout);
+        window._mensagemTimeout = setTimeout(() => {
+            el.className = 'mensagem-escondida';
+        }, 5000);
+    }
+
+    document.getElementById("form-requisicao").addEventListener("submit", async (e) => {
+        e.preventDefault();
+
+        const produtoId = parseInt(document.getElementById("produto").value);
+        const quantidade = parseInt(document.getElementById("quantidade").value);
+        const justificativa = document.getElementById("justificativa").value;
+        const setorEl = document.getElementById("setor");
+        const setorId = setorEl ? parseInt(setorEl.value) : null;
+
+        const requisicao = {
+            dataRequisicao: new Date().toISOString().split("T")[0],
+            motivo: justificativa,
+            setor: { idSetor: setorId },
+            produtos: [
+                {
+                    produto: { idProduto: produtoId },
+                    quantidadeSolicitada: quantidade
+                }
+            ]
+        };
+
+        const csrfToken = document.querySelector('meta[name="_csrf"]')?.content;
+        const csrfHeader = document.querySelector('meta[name="_csrf_header"]')?.content;
+        const headers = { "Content-Type": "application/json" };
+        if (csrfToken && csrfHeader) {
+            headers[csrfHeader] = csrfToken;
+        }
+
+        const tabId = new URLSearchParams(window.location.search).get("tab");
+        const tabQuery = tabId ? "?tab=" + encodeURIComponent(tabId) : "";
+
+        const response = await fetch("/requisicao" + tabQuery, {
+            method: "POST",
+            credentials: "same-origin",
+            headers,
+            body: JSON.stringify(requisicao)
+        });
+
+        if (response.ok) {
+            document.getElementById("popup-sucesso").className = "popup-visivel";
+            e.target.reset();
+        } else {
+            const erro = await response.text();
+            alert("Erro ao enviar requisição: " + erro);
+        }
+    });
+</script>
+</body>
+</html>
