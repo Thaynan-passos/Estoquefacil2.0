@@ -20,18 +20,19 @@ jobs:
     runs-on: ubuntu-latest
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     env:
-      DB_HOST: ${{ vars['DB_HOST'] }}
-      DB_PORT: ${{ vars['DB_PORT'] }}
-      DB_NAME: ${{ vars['DB_NAME'] }}
-      DB_USER: ${{ vars['DB_USER'] }}
-      DB_PASSWORD: ${{ secrets['DB_PASSWORD'] }}
-      DB_SSL_MODE: ${{ vars['DB_SSL_MODE'] }}
-      PORT: ${{ vars['PORT'] }}
-      APP_DOMAIN: ${{ vars['APP_DOMAIN'] }}
-      MAIL_HOST: ${{ vars['MAIL_HOST'] }}
-      MAIL_PORT: ${{ vars['MAIL_PORT'] }}
-      MAIL_USERNAME: ${{ secrets['MAIL_USERNAME'] }}
-      MAIL_PASSWORD: ${{ secrets['MAIL_PASSWORD'] }}
+      DB_HOST: ${{ vars.DB_HOST || 'db' }}
+      DB_PORT: ${{ vars.DB_PORT || '5432' }}
+      DB_NAME: ${{ vars.DB_NAME || 'estoquefacil' }}
+      DB_USER: ${{ vars.DB_USER || 'estoquefacil' }}
+      DB_PASSWORD: ${{ secrets.DB_PASSWORD || 'ci-test-password-123' }}
+      DB_SSL_MODE: ${{ vars.DB_SSL_MODE || 'prefer' }}
+      PORT: ${{ vars.PORT || '8080' }}
+      APP_DOMAIN: ${{ vars.APP_DOMAIN || ':80' }}
+      MAIL_HOST: ${{ vars.MAIL_HOST || '' }}
+      MAIL_PORT: ${{ vars.MAIL_PORT || '587' }}
+      MAIL_USERNAME: ${{ secrets.MAIL_USERNAME || '' }}
+      MAIL_PASSWORD: ${{ secrets.MAIL_PASSWORD || '' }}
+      FRONTEND_PORT: ${{ vars.FRONTEND_PORT || '3000' }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v5
@@ -51,9 +52,10 @@ jobs:
           MAIL_PORT=${MAIL_PORT}
           MAIL_USERNAME=${MAIL_USERNAME}
           MAIL_PASSWORD=${MAIL_PASSWORD}
+          FRONTEND_PORT=${FRONTEND_PORT}
           EOF
 
-      - name: Validate required GitHub settings
+      - name: Validate compose environment variables
         run: |
           for name in DB_HOST DB_PORT DB_NAME DB_USER DB_PASSWORD; do
             if [ -z "${!name}" ]; then
@@ -77,6 +79,15 @@ jobs:
             --cache-to type=gha,mode=max,scope=estoquefacil-app \
             .
 
+      - name: Build frontend image with cache
+        run: |
+          docker buildx build \
+            --load \
+            --tag estoquefacil-frontend:latest \
+            --cache-from type=gha,scope=estoquefacil-frontend \
+            --cache-to type=gha,mode=max,scope=estoquefacil-frontend \
+            ./frontend
+
       - name: Start containers and wait for healthchecks
         run: docker compose up --detach --wait --wait-timeout 240
 
@@ -87,6 +98,17 @@ jobs:
             --max-time 10 http://localhost:8080/actuator/health \
             --output /tmp/app-health.json
           jq --exit-status '.status == "UP"' /tmp/app-health.json
+
+      - name: Verify frontend endpoint
+        run: |
+          curl --fail --silent --show-error \
+            --retry 5 --retry-connrefused --retry-delay 2 --retry-all-errors \
+            --max-time 10 "http://localhost:${FRONTEND_PORT}/" \
+            --output /dev/null
+          curl --fail --silent --show-error \
+            --max-time 10 "http://localhost:${FRONTEND_PORT}/config.json" \
+            --output /tmp/frontend-config.json
+          jq --exit-status '.nodes | length >= 1' /tmp/frontend-config.json
 
       - name: Show container logs on failure
         if: failure()
