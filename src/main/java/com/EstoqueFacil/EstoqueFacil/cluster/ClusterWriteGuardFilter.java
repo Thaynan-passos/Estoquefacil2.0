@@ -81,7 +81,7 @@ public class ClusterWriteGuardFilter extends OncePerRequestFilter {
             return;
         }
 
-        if (!raftConsensusService.isLeader()) {
+        if (!raftConsensusService.isLeader() && path.startsWith("/api/")) {
             forwardToLeader(request, response);
             return;
         }
