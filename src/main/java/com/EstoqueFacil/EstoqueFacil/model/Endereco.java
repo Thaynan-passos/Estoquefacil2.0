@@ -1,5 +1,6 @@
 package com.EstoqueFacil.EstoqueFacil.model;
 
+import com.EstoqueFacil.EstoqueFacil.exception.ErroDePreenchimentoInvalidoException;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
 import lombok.Getter;
@@ -45,10 +46,11 @@ public class Endereco {
     }
 
     public void setCep(String cep) {
-
-        cep = cep.trim();
-        this.cep = cep.replace("-", "");
-
+        String limpo = cep == null ? "" : cep.replaceAll("\\D", "");
+        if (limpo.length() != 8) {
+            throw new ErroDePreenchimentoInvalidoException("O CEP deve conter exatamente 8 dígitos numéricos (ex.: 50000-000).");
+        }
+        this.cep = limpo;
     }
 
     public void setEstado(String estado) {

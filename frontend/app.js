@@ -498,11 +498,14 @@ async function renderSetores(container) {
       <h3>Cadastrar Novo Setor</h3>
       <form id="formSetor" class="form-grid">
         <div><label>Nome do Setor</label><input name="nomeSetor" maxlength="45" placeholder="Ex.: Almoxarifado Central" required /></div>
-        <div><label>Tipo do Setor</label>
-          <select name="tipoSetor" required>
-            <option value="SETOR_GERENCIA">Gerência (SETOR_GERENCIA)</option>
-            <option value="SETOR_ALMOXARIFE">Almoxarifado (SETOR_ALMOXARIFE)</option>
-            <option value="SETOR_FINANCEIRO">Financeiro (SETOR_FINANCEIRO)</option>
+        <div><label>Tipo do Setor (opcional)</label>
+          <select name="tipoSetor">
+            <option value="SETOR_GERAL" selected>Geral / Padrão</option>
+            <option value="SETOR_OPERACIONAL">Operacional</option>
+            <option value="SETOR_ADMINISTRATIVO">Administrativo</option>
+            <option value="SETOR_GERENCIA">Gerência</option>
+            <option value="SETOR_ALMOXARIFE">Almoxarifado</option>
+            <option value="SETOR_FINANCEIRO">Financeiro</option>
           </select>
         </div>
         <div><label>Capacidade</label><input name="capacidade" type="number" min="0" value="50" required /></div>
@@ -521,7 +524,7 @@ async function renderSetores(container) {
     <div class="card">
       <table>
         <thead><tr><th>ID</th><th>Nome</th><th>Tipo</th><th>Capacidade</th><th>Cidade/UF</th><th>Ação</th></tr></thead>
-        <tbody>${lista.map((s) => `<tr><td>${s.idSetor}</td><td>${escapeHtml(s.nomeSetor)}</td><td>${escapeHtml(s.tipoSetor)}</td><td>${s.capacidade}</td><td>${escapeHtml(s.cidade)}/${escapeHtml(s.estado)}</td><td><button class="btn btn-danger btn-sm btn-del-setor" data-id="${s.idSetor}">Excluir</button></td></tr>`).join("")}</tbody>
+        <tbody>${lista.map((s) => `<tr><td>${s.idSetor}</td><td>${escapeHtml(s.nomeSetor)}</td><td>${escapeHtml(s.tipoSetorDescricao || s.tipoSetor)}</td><td>${s.capacidade}</td><td>${escapeHtml(s.cidade)}/${escapeHtml(s.estado)}</td><td><button class="btn btn-danger btn-sm btn-del-setor" data-id="${s.idSetor}">Excluir</button></td></tr>`).join("")}</tbody>
       </table>
     </div>
   `;

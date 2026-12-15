@@ -96,11 +96,11 @@
 
                 <div class="form-group">
                     <label for="tipoSetor">Tipo do Setor</label>
-                    <select id="tipoSetor" name="tipoSetor" required>
-                        <option value="" disabled selected>Selecione o tipo...</option>
-                        <option value="SETOR_GERENCIA">Gerência</option>
-                        <option value="SETOR_ALMOXARIFE">Almoxarifado</option>
-                        <option value="SETOR_FINANCEIRO">Financeiro</option>
+                    <select id="tipoSetor" name="tipoSetor">
+                        <option th:each="t : ${tiposSetor}"
+                                th:value="${t}"
+                                th:text="${t.descricao}"
+                                th:selected="${t.name() == 'SETOR_GERAL'}"></option>
                     </select>
                 </div>
 
@@ -208,7 +208,7 @@
                 <tr th:each="s : ${setores}">
                     <td th:text="${s.idSetor}"></td>
                     <td th:text="${s.nomeSetor}"></td>
-                    <td th:text="${s.tipoSetor == T(com.EstoqueFacil.EstoqueFacil.model.TipoSetor).SETOR_GERENCIA ? 'Gerência' : (s.tipoSetor == T(com.EstoqueFacil.EstoqueFacil.model.TipoSetor).SETOR_ALMOXARIFE ? 'Almoxarifado' : 'Financeiro')}"></td>
+                    <td th:text="${s.tipoSetor != null ? s.tipoSetor.descricao : 'Geral / Padrão'}"></td>
                     <td th:text="${s.capacidade}"></td>
                     <td th:text="${s.endereco != null ? s.endereco.cidade + '/' + s.endereco.estado : '-'}"></td>
                     <td>

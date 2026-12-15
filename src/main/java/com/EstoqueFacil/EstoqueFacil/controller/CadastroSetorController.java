@@ -53,7 +53,7 @@ public class CadastroSetorController {
     public String cadastrarSetor(
             @RequestParam String nomeSetor,
             @RequestParam int capacidade,
-            @RequestParam TipoSetor tipoSetor,
+            @RequestParam(required = false) TipoSetor tipoSetor,
             @RequestParam String cep,
             @RequestParam String rua,
             @RequestParam(required = false) String numero,
@@ -77,7 +77,7 @@ public class CadastroSetorController {
             Setor setor = new Setor();
             setor.setNomeSetor(nomeSetor);
             setor.setCapacidade(capacidade);
-            setor.setTipoSetor(tipoSetor);
+            setor.setTipoSetor(tipoSetor != null ? tipoSetor : TipoSetor.SETOR_GERAL);
             setor.setEndereco(endereco);
 
             setorService.cadastrarSetor(setor);

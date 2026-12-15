@@ -415,7 +415,7 @@ public class EstoqueApiController {
         Setor s = new Setor();
         s.setNomeSetor(req.nomeSetor());
         s.setCapacidade(req.capacidade());
-        s.setTipoSetor(req.tipoSetor());
+        s.setTipoSetor(req.tipoSetor() != null ? req.tipoSetor() : TipoSetor.SETOR_GERAL);
         s.setEndereco(toEnderecoEntity(req.endereco()));
         Setor salvo = setorService.cadastrarSetor(s);
         return ResponseEntity.status(HttpStatus.CREATED).body(toSetorDto(salvo));
@@ -598,6 +598,7 @@ public class EstoqueApiController {
         m.put("nomeSetor", s.getNomeSetor());
         m.put("capacidade", s.getCapacidade());
         m.put("tipoSetor", s.getTipoSetor() != null ? s.getTipoSetor().name() : null);
+        m.put("tipoSetorDescricao", s.getTipoSetor() != null ? s.getTipoSetor().getDescricao() : null);
         if (s.getEndereco() != null) {
             m.put("cidade", s.getEndereco().getCidade());
             m.put("estado", s.getEndereco().getEstado());
