@@ -495,6 +495,27 @@ async function renderSetores(container) {
   container.innerHTML = `
     <h2>Setores</h2>
     <div class="card">
+      <h3>Cadastrar Novo Setor</h3>
+      <form id="formSetor" class="form-grid">
+        <div><label>Nome do Setor</label><input name="nomeSetor" maxlength="45" placeholder="Ex.: Almoxarifado Central" required /></div>
+        <div><label>Tipo do Setor</label>
+          <select name="tipoSetor" required>
+            <option value="SETOR_GERENCIA">Gerência (SETOR_GERENCIA)</option>
+            <option value="SETOR_ALMOXARIFE">Almoxarifado (SETOR_ALMOXARIFE)</option>
+            <option value="SETOR_FINANCEIRO">Financeiro (SETOR_FINANCEIRO)</option>
+          </select>
+        </div>
+        <div><label>Capacidade</label><input name="capacidade" type="number" min="0" value="50" required /></div>
+        <div><label>CEP</label><input name="cep" maxlength="9" placeholder="50000-000" required /></div>
+        <div><label>Rua</label><input name="rua" maxlength="45" required /></div>
+        <div><label>Número</label><input name="numero" maxlength="20" placeholder="Opcional" /></div>
+        <div><label>Bairro</label><input name="bairro" maxlength="45" required /></div>
+        <div><label>Cidade</label><input name="cidade" maxlength="45" required /></div>
+        <div><label>UF</label><input name="estado" maxlength="2" placeholder="PE" required /></div>
+        <div><button type="submit" class="btn btn-primary">Cadastrar Setor</button></div>
+      </form>
+    </div>
+    <div class="card">
       <button id="btnSetoresPadrao" class="btn btn-success">Gerar Setores Padrão (Gerência, Almoxarifado, Financeiro)</button>
     </div>
     <div class="card">
@@ -504,6 +525,27 @@ async function renderSetores(container) {
       </table>
     </div>
   `;
+  container.querySelector("#formSetor").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const fd = new FormData(e.target);
+    try {
+      await api.post("/api/v1/setores", {
+        nomeSetor: fd.get("nomeSetor"),
+        tipoSetor: fd.get("tipoSetor"),
+        capacidade: Number(fd.get("capacidade")),
+        endereco: {
+          cep: fd.get("cep"),
+          rua: fd.get("rua"),
+          numero: fd.get("numero") || "S/N",
+          bairro: fd.get("bairro"),
+          cidade: fd.get("cidade"),
+          estado: String(fd.get("estado") || "").toUpperCase()
+        }
+      });
+      showToast("Setor cadastrado com sucesso.");
+      renderSetores(container);
+    } catch (err) { showToast(err.message, true); }
+  });
   container.querySelector("#btnSetoresPadrao").addEventListener("click", async () => {
     try { await api.post("/api/v1/setores/padrao"); showToast("Setores padrão verificados/criados."); renderSetores(container); }
     catch (err) { showToast(err.message, true); }

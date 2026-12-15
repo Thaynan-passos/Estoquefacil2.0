@@ -37,3 +37,5 @@ replay_pid*
 *.mvn-debug.text
 .act.secrets
 .act.vars
+.local-cluster/
+portable-dist/
