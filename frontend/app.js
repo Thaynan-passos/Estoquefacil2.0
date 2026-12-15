@@ -157,8 +157,8 @@ async function renderProdutos(container) {
         <div><label>Classificação</label>
           <select name="classificacao">
             <option value="CONSUMO">CONSUMO</option>
-            <option value="PERMANENTE">PERMANENTE</option>
-            <option value="PERECIVEL">PERECIVEL</option>
+            <option value="LIMPEZA">LIMPEZA</option>
+            <option value="REPARO">REPARO</option>
           </select>
         </div>
         <div><button type="submit" class="btn btn-primary">Cadastrar</button></div>
