@@ -47,8 +47,9 @@ if [ -z "$PG_BIN" ] || [ ! -x "${PG_BIN}/pg_ctl" ]; then
 fi
 
 PGDATA_DIR="${PGDATA:-${ROOT_DIR}/data/pgdata-node0${CLUSTER_NODE_ID:-1}}"
-PG_SOCK_DIR="${RUN_DIR}/pgsock"
+PG_SOCK_DIR="${PG_SOCK_DIR:-/tmp/estoquefacil-pgsock-node${CLUSTER_NODE_ID:-1}}"
 mkdir -p "$PGDATA_DIR" "$PG_SOCK_DIR"
+chmod 700 "$PG_SOCK_DIR"
 
 if [ ! -f "${PGDATA_DIR}/PG_VERSION" ]; then
   echo "[PG] Inicializando diretório de dados em ${PGDATA_DIR}..."

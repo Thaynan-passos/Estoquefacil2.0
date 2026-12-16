@@ -2,9 +2,9 @@ FROM nginx:1.27-alpine
 
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 COPY 40-frontend-config.sh /docker-entrypoint.d/40-frontend-config.sh
-COPY index.html styles.css app.js api-client.js config.js config.json* /usr/share/nginx/html/
+COPY index.html styles.css app.js api-client.js config.js /usr/share/nginx/html/
 
-RUN chmod +x /docker-entrypoint.d/40-frontend-config.sh
+RUN sed -i 's/\r$//' /docker-entrypoint.d/40-frontend-config.sh && chmod +x /docker-entrypoint.d/40-frontend-config.sh
 
 EXPOSE 80
 

@@ -52,12 +52,27 @@ export class ClusterApiClient {
     }
   }
 
+  normalizeNodeUrl(raw) {
+    const trimmed = String(raw || "").trim();
+    if (!trimmed || trimmed === "/") {
+      return "/";
+    }
+    return trimmed.replace(/\/+$/, "");
+  }
+
+  buildUrl(nodeUrl, path) {
+    if (!nodeUrl || nodeUrl === "/") {
+      return path;
+    }
+    return `${nodeUrl}${path}`;
+  }
+
   setNodes(rawNodes, persist = true) {
     this.nodes = rawNodes
-      .filter((n) => n && n.url)
+      .filter((n) => n && typeof n.url === "string" && n.url.trim().length > 0)
       .map((n, idx) => ({
         id: n.id || `NODE-0${idx + 1}`,
-        url: n.url.trim().replace(/\/+$/, ""),
+        url: this.normalizeNodeUrl(n.url),
         healthy: false,
         dbHealthy: false,
         role: "UNKNOWN",
@@ -131,7 +146,7 @@ export class ClusterApiClient {
     const timeout = setTimeout(() => controller.abort(), 1800);
     const start = performance.now();
     try {
-      const resp = await fetch(`${node.url}/api/cluster/health`, {
+      const resp = await fetch(this.buildUrl(node.url, "/api/cluster/health"), {
         method: "GET",
         signal: controller.signal,
         cache: "no-store"
@@ -246,7 +261,7 @@ export class ClusterApiClient {
           headers["Content-Type"] = "application/json";
         }
 
-        const resp = await fetch(`${node.url}${path}`, {
+        const resp = await fetch(this.buildUrl(node.url, path), {
           method,
           headers,
           body: options.body && typeof options.body !== "string" && !(options.body instanceof FormData)

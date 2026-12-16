@@ -34,7 +34,24 @@ O comando gera `portable-dist/` contendo:
 
 ## 3. Opções de Implantação em Pendrive USB (Linux Mint)
 
-### Opção A — Linux Mint Live USB (Sem Persistência)
+### Opção A — Linux Mint Live USB (Modo Pré-Teste e Instalação — Sem Nada Instalado)
+Se o sistema acabou de dar boot pelo pendrive do Linux Mint (sem Docker, Java, PostgreSQL ou Nginx instalados e com `/` rodando em `overlayfs`), basta conectar à internet e executar o script automático:
+
+- **Sem Docker (recomendado para Live USB / pouca RAM — já sobe Frontend + 2 Backends + Nginx LB na porta `8080`):**
+  ```bash
+  sudo bash scripts/run-live-mint.sh --mode native
+  ```
+- **Com Docker (cria automaticamente loopback `ext4` ou configura driver `vfs` para eliminar o erro de `overlayfs`):**
+  ```bash
+  sudo bash scripts/run-live-mint.sh --mode docker
+  ```
+- **Encerrar serviços:**
+  ```bash
+  sudo bash scripts/stop-live-mint.sh
+  ```
+> **Importante:** No modo Live puro (sem persistência), tudo gravado em `/tmp` é perdido ao desligar. Para preservar o banco no modo `--mode native`, passe `--pgdata /media/mint/SSD_EXTERNO/pgdata`.
+
+### Opção A2 — Linux Mint Live USB (Pacote Portátil Offline com 3 Nós)
 Indicada quando não é permitido instalar o SO no disco local nem alterar configurações permanentes:
 1. Inicialize o computador pelo Live USB do Linux Mint.
 2. Conecte o **SSD externo USB** (ou segunda mídia com o pacote `portable-dist/`).
@@ -79,6 +96,8 @@ Indicada quando se deseja preservar `.env.properties`, identidade do nó (`NODE-
 | `check-connectivity.sh` | Valida HTTP `/api/cluster/health`, latência e autenticação `X-Cluster-Token` |
 | `start-node.sh` | Inicia PostgreSQL local (sem root), Backend Java e Frontend |
 | `stop-node.sh` | Encerra Frontend, Backend e PostgreSQL local com segurança |
+| `run-live-mint.sh` | Bootstrap automático em Live USB vazio (`--mode native` ou `--mode docker` com fix de `overlayfs`) |
+| `stop-live-mint.sh` | Encerra o ambiente iniciado pelo `run-live-mint.sh` |
 | `verify-sync.sh` | Consulta líder, termo, quórum e saúde nos 3 nós |
 | `monitor-cluster.sh` | Painel contínuo de saúde no terminal |
 | `backup.sh` | Executa `pg_dump -Fc`, valida `SHA-256` + `pg_restore --list` e aplica retenção |

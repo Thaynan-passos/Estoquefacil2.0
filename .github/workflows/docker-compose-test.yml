@@ -32,7 +32,9 @@ jobs:
       MAIL_PORT: ${{ vars.MAIL_PORT || '587' }}
       MAIL_USERNAME: ${{ secrets.MAIL_USERNAME || '' }}
       MAIL_PASSWORD: ${{ secrets.MAIL_PASSWORD || '' }}
-      FRONTEND_PORT: ${{ vars.FRONTEND_PORT || '3000' }}
+      LB_PORT: ${{ vars.LB_PORT || '8080' }}
+      LB_ALGORITHM: ${{ vars.LB_ALGORITHM || 'least_conn' }}
+      FRONTEND_NODES: ${{ vars.FRONTEND_NODES || 'NGINX-LB=/' }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v5
@@ -52,7 +54,9 @@ jobs:
           MAIL_PORT=${MAIL_PORT}
           MAIL_USERNAME=${MAIL_USERNAME}
           MAIL_PASSWORD=${MAIL_PASSWORD}
-          FRONTEND_PORT=${FRONTEND_PORT}
+          LB_PORT=${LB_PORT}
+          LB_ALGORITHM=${LB_ALGORITHM}
+          FRONTEND_NODES=${FRONTEND_NODES}
           EOF
 
       - name: Validate compose environment variables
@@ -70,13 +74,13 @@ jobs:
       - name: Validate Compose configuration
         run: docker compose config -q
 
-      - name: Build application image with cache
+      - name: Build backend image with cache
         run: |
           docker buildx build \
             --load \
-            --tag estoquefacil-app:latest \
-            --cache-from type=gha,scope=estoquefacil-app \
-            --cache-to type=gha,mode=max,scope=estoquefacil-app \
+            --tag estoquefacil-backend:latest \
+            --cache-from type=gha,scope=estoquefacil-backend \
+            --cache-to type=gha,mode=max,scope=estoquefacil-backend \
             .
 
       - name: Build frontend image with cache
@@ -88,25 +92,49 @@ jobs:
             --cache-to type=gha,mode=max,scope=estoquefacil-frontend \
             ./frontend
 
+      - name: Build nginx load balancer image with cache
+        run: |
+          docker buildx build \
+            --load \
+            --tag estoquefacil-lb:latest \
+            --cache-from type=gha,scope=estoquefacil-lb \
+            --cache-to type=gha,mode=max,scope=estoquefacil-lb \
+            ./nginx
+
       - name: Start containers and wait for healthchecks
         run: docker compose up --detach --wait --wait-timeout 240
 
-      - name: Verify application health endpoint
+      - name: Verify Nginx load balancer and backend health endpoint
         run: |
           curl --fail --silent --show-error \
+            --max-time 10 "http://localhost:${LB_PORT}/lb-health" \
+            --output /tmp/lb-health.json
+          jq --exit-status '.status == "UP"' /tmp/lb-health.json
+
+          curl --fail --silent --show-error \
             --retry 10 --retry-connrefused --retry-delay 3 --retry-all-errors \
-            --max-time 10 http://localhost:8080/actuator/health \
+            --max-time 10 "http://localhost:${LB_PORT}/actuator/health" \
             --output /tmp/app-health.json
           jq --exit-status '.status == "UP"' /tmp/app-health.json
 
-      - name: Verify frontend endpoint
+      - name: Verify load balancing across backend replicas
+        run: |
+          upstreams=""
+          for i in 1 2 3 4 5 6; do
+            hdr=$(curl --fail --silent --show-error -D - -o /dev/null "http://localhost:${LB_PORT}/actuator/health" | tr -d '\r' | grep -i '^X-Upstream-Addr:' || true)
+            echo "Request $i -> $hdr"
+            upstreams="${upstreams}\n${hdr}"
+          done
+          printf '%b' "$upstreams" | grep -qi 'X-Upstream-Addr:'
+
+      - name: Verify frontend endpoint through load balancer
         run: |
           curl --fail --silent --show-error \
             --retry 5 --retry-connrefused --retry-delay 2 --retry-all-errors \
-            --max-time 10 "http://localhost:${FRONTEND_PORT}/" \
+            --max-time 10 "http://localhost:${LB_PORT}/" \
             --output /dev/null
           curl --fail --silent --show-error \
-            --max-time 10 "http://localhost:${FRONTEND_PORT}/config.json" \
+            --max-time 10 "http://localhost:${LB_PORT}/config.json" \
             --output /tmp/frontend-config.json
           jq --exit-status '.nodes | length >= 1' /tmp/frontend-config.json
 

@@ -6,8 +6,8 @@ function Step($msg) {
 }
 
 try {
-    Step "1/5 - Build do JAR (mvnw clean package)"
-    ./mvnw clean package -DskipTests
+    Step "1/5 - Build do JAR (mvnw.cmd clean package)"
+    .\mvnw.cmd clean package -DskipTests
     if ($LASTEXITCODE -ne 0) { throw "Falha no build do Maven" }
 
     Step "2/5 - Derrubando containers e volumes (docker compose down -v)"
@@ -22,8 +22,8 @@ try {
     docker compose up -d
     if ($LASTEXITCODE -ne 0) { throw "Falha no docker compose up" }
 
-    Step "5/5 - Logs do app (Ctrl+C para sair)"
-    docker compose logs -f app
+    Step "5/5 - Logs dos serviços (Ctrl+C para sair)"
+    docker compose logs -f nginx-lb backend-1 backend-2 frontend
 }
 catch {
     Write-Host "`nERRO: $_" -ForegroundColor Red

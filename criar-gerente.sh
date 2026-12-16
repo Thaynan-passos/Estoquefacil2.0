@@ -11,7 +11,7 @@ set -euo pipefail
 
 PERMITIR_MULTIPLOS="false"
 MODO="auto"
-SERVICE_APP="app"
+SERVICE_APP=""
 COMPOSE_FILE=""
 
 while [[ $# -gt 0 ]]; do
@@ -33,7 +33,7 @@ while [[ $# -gt 0 ]]; do
       shift 2
       ;;
     -h|--help)
-      echo "Uso: ./criar-gerente.sh [--permitir-outro-gerente] [--modo auto|docker|local] [--compose-file arquivo.yml] [--service app]"
+      echo "Uso: ./criar-gerente.sh [--permitir-outro-gerente] [--modo auto|docker|local] [--compose-file arquivo.yml] [--service backend-1|app-1|app]"
       exit 0
       ;;
     *)
@@ -79,24 +79,34 @@ read_confirmed_password() {
   done
 }
 
-detect_compose_file() {
+detect_compose_and_service() {
+  local files=""
   if [[ -n "$COMPOSE_FILE" ]]; then
-    printf '%s' "$COMPOSE_FILE"
-    return 0
+    files="$COMPOSE_FILE"
+  else
+    files="docker-compose.aws-cluster.yml docker-compose.aws.yml docker-compose.cluster-test.yml docker-compose.yml"
   fi
-  if [[ -f "docker-compose.aws-cluster.yml" ]] && docker compose -f docker-compose.aws-cluster.yml ps --status running --services 2>/dev/null | grep -qx "$SERVICE_APP"; then
-    printf '%s' "docker-compose.aws-cluster.yml"
-    return 0
+
+  local candidates=""
+  if [[ -n "$SERVICE_APP" ]]; then
+    candidates="$SERVICE_APP"
+  else
+    candidates="backend-1 app-1 app"
   fi
-  if [[ -f "docker-compose.aws.yml" ]] && docker compose -f docker-compose.aws.yml ps --status running --services 2>/dev/null | grep -qx "$SERVICE_APP"; then
-    printf '%s' "docker-compose.aws.yml"
-    return 0
-  fi
-  if [[ -f "docker-compose.yml" ]] && docker compose -f docker-compose.yml ps --status running --services 2>/dev/null | grep -qx "$SERVICE_APP"; then
-    printf '%s' "docker-compose.yml"
-    return 0
-  fi
-  printf '%s' ""
+
+  for f in $files; do
+    [[ -f "$f" ]] || continue
+    local running
+    running="$(docker compose -f "$f" ps --status running --services 2>/dev/null || true)"
+    for svc in $candidates; do
+      if printf '%s\n' "$running" | grep -qx "$svc"; then
+        SELECTED_COMPOSE="$f"
+        SERVICE_APP="$svc"
+        return 0
+      fi
+    done
+  done
+  return 1
 }
 
 echo ""
@@ -128,10 +138,12 @@ SELECTED_COMPOSE=""
 
 if [[ "$MODO" == "docker" ]]; then
   USAR_DOCKER="true"
-  SELECTED_COMPOSE="${COMPOSE_FILE:-docker-compose.aws.yml}"
+  if ! detect_compose_and_service; then
+    SELECTED_COMPOSE="${COMPOSE_FILE:-docker-compose.yml}"
+    SERVICE_APP="${SERVICE_APP:-backend-1}"
+  fi
 elif [[ "$MODO" == "auto" ]] && command -v docker >/dev/null 2>&1; then
-  SELECTED_COMPOSE="$(detect_compose_file)"
-  if [[ -n "$SELECTED_COMPOSE" ]]; then
+  if detect_compose_and_service; then
     USAR_DOCKER="true"
   fi
 fi

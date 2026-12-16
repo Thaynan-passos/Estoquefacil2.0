@@ -16,14 +16,14 @@
     Força o modo de execução: "Auto" (padrão), "Docker" ou "Local".
 
 .PARAMETER ContainerApp
-    Nome do serviço/container Docker da aplicação (padrão: "app").
+    Nome do serviço/container Docker da aplicação (padrão: detecção automática entre backend-1, app-1 e app).
 #>
 [CmdletBinding()]
 param(
     [switch]$PermitirOutroGerente,
     [ValidateSet("Auto", "Docker", "Local")]
     [string]$Modo = "Auto",
-    [string]$ContainerApp = "app"
+    [string]$ContainerApp = ""
 )
 
 Set-StrictMode -Version Latest
@@ -70,17 +70,27 @@ function Read-ConfirmedPassword {
     }
 }
 
-function Test-DockerAppRunning {
-    param([string]$ServiceName)
+function Resolve-DockerBackendService {
+    param([string]$RequestedService)
     $dockerCmd = Get-Command docker -ErrorAction SilentlyContinue
     if (-not $dockerCmd) {
-        return $false
+        return $null
     }
     try {
         $running = & docker compose ps --status running --services 2>$null
-        return ($LASTEXITCODE -eq 0 -and ($running -contains $ServiceName))
+        if ($LASTEXITCODE -ne 0 -or -not $running) {
+            return $null
+        }
+        if (-not [string]::IsNullOrWhiteSpace($RequestedService)) {
+            if ($running -contains $RequestedService) { return $RequestedService }
+            return $null
+        }
+        foreach ($candidate in @("backend-1", "app-1", "app")) {
+            if ($running -contains $candidate) { return $candidate }
+        }
+        return $null
     } catch {
-        return $false
+        return $null
     }
 }
 
@@ -110,15 +120,19 @@ $estado = (Read-RequiredInput "Estado (UF, ex.: PE)").ToUpper()
 $allowMultiple = if ($PermitirOutroGerente) { "true" } else { "false" }
 
 $usarDocker = $false
+$resolvedService = Resolve-DockerBackendService -RequestedService $ContainerApp
 if ($Modo -eq "Docker") {
     $usarDocker = $true
-} elseif ($Modo -eq "Auto") {
-    $usarDocker = Test-DockerAppRunning -ServiceName $ContainerApp
+    if ([string]::IsNullOrWhiteSpace($resolvedService)) {
+        $resolvedService = if ([string]::IsNullOrWhiteSpace($ContainerApp)) { "backend-1" } else { $ContainerApp }
+    }
+} elseif ($Modo -eq "Auto" -and -not [string]::IsNullOrWhiteSpace($resolvedService)) {
+    $usarDocker = $true
 }
 
 Write-Host ""
 if ($usarDocker) {
-    Write-Host "Executando criação do gerente dentro do container Docker ('$ContainerApp')..." -ForegroundColor Cyan
+    Write-Host "Executando criação do gerente dentro do container Docker ('$resolvedService')..." -ForegroundColor Cyan
 
     & docker compose exec -T `
         -e "MANAGER_NAME=$nome" `
@@ -134,7 +148,7 @@ if ($usarDocker) {
         -e "MANAGER_CITY=$cidade" `
         -e "MANAGER_STATE=$estado" `
         -e "MANAGER_ALLOW_MULTIPLE=$allowMultiple" `
-        $ContainerApp `
+        $resolvedService `
         java -jar /app/app.jar `
         --spring.main.web-application-type=none `
         --spring.docker.compose.enabled=false `

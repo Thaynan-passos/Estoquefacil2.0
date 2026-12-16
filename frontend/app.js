@@ -673,7 +673,7 @@ function setupModal() {
     const nodes = api.getSnapshot().nodes;
     container.innerHTML = nodes.map((n, i) => `
       <label>${escapeHtml(n.id)} URL</label>
-      <input type="url" data-id="${escapeHtml(n.id)}" value="${escapeHtml(n.url)}" required />
+      <input type="text" placeholder="http://192.168.0.11:8080 ou /" data-id="${escapeHtml(n.id)}" value="${escapeHtml(n.url)}" required />
     `).join("");
     modal.showModal();
   });

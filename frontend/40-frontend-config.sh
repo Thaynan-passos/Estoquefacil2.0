@@ -47,5 +47,11 @@ if [ -n "${FRONTEND_NODES:-}" ]; then
       "${FRONTEND_HEALTH_INTERVAL_MS:-3000}" \
       "${FRONTEND_REQUEST_TIMEOUT_MS:-5000}" \
       > /usr/share/nginx/html/config.json
+    exit 0
   fi
 fi
+
+printf '{"nodes":[{"id":"NGINX-LB","url":"/"}],"healthIntervalMs":%s,"requestTimeoutMs":%s}\n' \
+  "${FRONTEND_HEALTH_INTERVAL_MS:-3000}" \
+  "${FRONTEND_REQUEST_TIMEOUT_MS:-5000}" \
+  > /usr/share/nginx/html/config.json
