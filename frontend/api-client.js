@@ -14,17 +14,20 @@ export class ClusterApiClient {
     this.listeners = new Set();
     this.timer = null;
     this.lastActiveNode = null;
+    this.serverNodes = this.normalizeNodeDefinitions(this.config.nodes || []);
     this.loadSavedNodes();
   }
 
   loadSavedNodes() {
     const saved = localStorage.getItem("estoquefacil_cluster_nodes");
-    let rawNodes = this.config.nodes || [];
+    let rawNodes = this.serverNodes;
     if (saved) {
       try {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed) && parsed.length > 0) {
           rawNodes = parsed;
+        } else if (parsed?.version === 2 && Array.isArray(parsed.nodes)) {
+          rawNodes = parsed.nodes;
         }
       } catch (_) {
         // mantém padrão
@@ -34,15 +37,30 @@ export class ClusterApiClient {
   }
 
   async loadExternalConfigJson() {
-    if (localStorage.getItem("estoquefacil_cluster_nodes")) {
-      return;
-    }
     try {
       const resp = await fetch("./config.json", { cache: "no-store" });
       if (resp.ok) {
         const json = await resp.json();
         if (Array.isArray(json.nodes) && json.nodes.length > 0) {
-          this.setNodes(json.nodes, false);
+          const serverNodes = this.normalizeNodeDefinitions(json.nodes);
+          const saved = localStorage.getItem("estoquefacil_cluster_nodes");
+          let savedConfig = null;
+          try {
+            savedConfig = saved ? JSON.parse(saved) : null;
+          } catch (_) {
+            savedConfig = null;
+          }
+
+          const keepManualOverride = savedConfig?.version === 2
+            && this.sameNodeDefinitions(savedConfig.baseNodes, serverNodes);
+          const legacyMatchesServer = Array.isArray(savedConfig)
+            && this.sameNodeDefinitions(savedConfig, serverNodes);
+
+          this.serverNodes = serverNodes;
+          this.setNodes(
+            keepManualOverride ? savedConfig.nodes : legacyMatchesServer ? savedConfig : serverNodes,
+            true
+          );
         }
         if (json.healthIntervalMs) this.config.healthIntervalMs = json.healthIntervalMs;
         if (json.requestTimeoutMs) this.config.requestTimeoutMs = json.requestTimeoutMs;
@@ -60,6 +78,23 @@ export class ClusterApiClient {
     return trimmed.replace(/\/+$/, "");
   }
 
+  normalizeNodeDefinitions(rawNodes) {
+    return rawNodes
+      .filter((node) => node && typeof node.url === "string" && node.url.trim().length > 0)
+      .map((node, index) => ({
+        id: node.id || `NODE-0${index + 1}`,
+        url: this.normalizeNodeUrl(node.url)
+      }));
+  }
+
+  sameNodeDefinitions(left, right) {
+    if (!Array.isArray(left) || !Array.isArray(right)) {
+      return false;
+    }
+    return JSON.stringify(this.normalizeNodeDefinitions(left))
+      === JSON.stringify(this.normalizeNodeDefinitions(right));
+  }
+
   buildUrl(nodeUrl, path) {
     if (!nodeUrl || nodeUrl === "/") {
       return path;
@@ -68,11 +103,11 @@ export class ClusterApiClient {
   }
 
   setNodes(rawNodes, persist = true) {
-    this.nodes = rawNodes
-      .filter((n) => n && typeof n.url === "string" && n.url.trim().length > 0)
-      .map((n, idx) => ({
-        id: n.id || `NODE-0${idx + 1}`,
-        url: this.normalizeNodeUrl(n.url),
+    const definitions = this.normalizeNodeDefinitions(rawNodes);
+    this.nodes = definitions
+      .map((node) => ({
+        id: node.id,
+        url: node.url,
         healthy: false,
         dbHealthy: false,
         role: "UNKNOWN",
@@ -90,7 +125,11 @@ export class ClusterApiClient {
     if (persist) {
       localStorage.setItem(
         "estoquefacil_cluster_nodes",
-        JSON.stringify(this.nodes.map((n) => ({ id: n.id, url: n.url })))
+        JSON.stringify({
+          version: 2,
+          baseNodes: this.serverNodes,
+          nodes: definitions
+        })
       );
     }
     this.notify();

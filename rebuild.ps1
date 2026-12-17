@@ -23,7 +23,7 @@ try {
     if ($LASTEXITCODE -ne 0) { throw "Falha no docker compose up" }
 
     Step "5/5 - Logs dos serviços (Ctrl+C para sair)"
-    docker compose logs -f nginx-lb backend-1 backend-2 frontend
+    docker compose logs -f nginx-lb backend-1 frontend
 }
 catch {
     Write-Host "`nERRO: $_" -ForegroundColor Red

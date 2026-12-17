@@ -27,8 +27,8 @@ Este documento resume as falhas encontradas por simulação/auditoria no reposit
    - **Correção:** `PG_SOCK_DIR` agora usa `/tmp/estoquefacil-pgsock-node<id>` por padrão (sobrescrevível via variável de ambiente).
 
 6. **Bug no `rebuild.ps1` no Windows:**
-   - **Causa:** Chamava `./mvnw` (script Linux) em vez de `.\mvnw.cmd`.
-   - **Correção:** Atualizado para `.\mvnw.cmd` e logs apontando para `nginx-lb backend-1 backend-2 frontend`.
+   - **Causa:** Chamava `./mvnw` (script Linux) em vez de `\.mvnw.cmd`.
+   - **Correção:** Atualizado para `\.mvnw.cmd` e logs apontando para `nginx-lb backend-1 frontend`.
 
 ---
 
@@ -40,10 +40,8 @@ Navegador (http://localhost:8080)
         ▼
   [ nginx-lb ]  (porta 8080 -> 80)
    ├── /lb-health           -> resposta local {"status":"UP"}
-   ├── /api/* e /actuator/* -> upstream backend_pool (least_conn + failover)
-   │                             ├── backend-1:8080 (backend-net)
-   │                             └── backend-2:8080 (backend-net)
-   │                                    └── db:5432 (postgres:17-alpine)
+   ├── /api/*, /actuator/* e /internal/* -> backend-1:8080
+   │                                        └── db:5432 (postgres:17-alpine)
    └── /*                   -> upstream frontend_pool (frontend-net)
                                  └── frontend:80 (SPA estática)
 ```
@@ -55,11 +53,13 @@ Navegador (http://localhost:8080)
 
 ## 3. Como Executar
 
-### Stack Padrão (Frontend + 2 Backends + Postgres + Nginx LB)
+### Stack Padrão (um nó: Frontend + Backend + Postgres + Nginx LB)
 ```powershell
 docker compose up --build -d
 ```
 Acesse: `http://localhost:8080`
+
+Para formar um cluster na LAN, execute essa stack em cada computador com um `.env` próprio. Configure `CLUSTER_ENABLED=true`, `CLUSTER_QUORUM_ENABLED=true`, um `CLUSTER_NODE_ID` diferente, `CLUSTER_SELF_URL` com o IP LAN local e `CLUSTER_PEERS` com os IPs LAN dos outros computadores. Publique a porta do backend (`NODE_PORT`, padrão `8081`) entre os nós; mantenha a porta `8080` para o frontend. Use o mesmo `JWT_SECRET` e `CLUSTER_SYNC_SECRET` em todos os nós, e configure `FRONTEND_NODES` com os endereços LAN dos nós para o navegador monitorá-los. Cada computador mantém seu próprio PostgreSQL local.
 
 ### Stack Cluster 3 Nós (Raft + Quórum + Nginx LB)
 ```powershell
