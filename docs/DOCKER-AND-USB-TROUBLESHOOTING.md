@@ -16,7 +16,7 @@ Este documento resume as falhas encontradas por simulação/auditoria no reposit
 
 3. **Falha de comunicação entre Compose, `Dockerfile` e `.env`:**
    - **Causa:** `docker-compose.yml` e `docker-compose.cluster-test.yml` exigiam `env_file: - .env` e faziam bind mount de arquivo único `./.env:/app/.env.properties:ro`. Como o repositório só possui `.env.example`, rodar sem criar `.env` fazia o Docker criar uma **pasta** `.env` vazia e falhar na montagem (`not a directory` / erro de overlay), além de falhar em pendrives FAT32/exFAT e unidades não compartilhadas no Windows.
-   - **Correção:** Removidos `env_file: - .env` e o bind mount `./.env:/app/.env.properties:ro`. Todas as variáveis agora possuem valores padrão seguros (`${VAR:-default}`) no Compose (continuando compatíveis caso exista `.env`).
+   - **Correção:** Removidos `env_file: - .env` e o bind mount `./.env:/app/.env.properties:ro`. Configurações não secretas mantêm padrões de desenvolvimento; credenciais do banco e a chave JWT são obrigatórias e devem ser configuradas em `.env`.
 
 4. **Quebras de linha CRLF (`\r\n`) em Windows -> Linux/Docker:**
    - **Causa:** Com `core.autocrlf=true` e sem `.gitattributes`, arquivos como `Dockerfile`, `docker-compose*.yml` e scripts `.sh` podiam ser salvos com CRLF.

@@ -7,13 +7,14 @@ import org.junit.jupiter.api.Test;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class JwtTokenServiceTest {
 
     @Test
     void deveGerarEValidarTokenJwtStateless() {
-        JwtTokenService service = new JwtTokenService("segredo-teste-cluster-123", 3600);
+        JwtTokenService service = new JwtTokenService("segredo-teste-jwt-com-mais-de-32-bytes", 3600);
         Funcionario f = new Funcionario();
         f.setIdFuncionario(42);
         f.setCpf("12345678909");
@@ -32,8 +33,8 @@ class JwtTokenServiceTest {
 
     @Test
     void deveRejeitarTokenAdulteradoOuDeOutroSegredo() {
-        JwtTokenService serviceA = new JwtTokenService("segredo-A", 3600);
-        JwtTokenService serviceB = new JwtTokenService("segredo-B", 3600);
+        JwtTokenService serviceA = new JwtTokenService("segredo-A-de-teste-com-mais-de-32-bytes", 3600);
+        JwtTokenService serviceB = new JwtTokenService("segredo-B-de-teste-com-mais-de-32-bytes", 3600);
 
         Funcionario f = new Funcionario();
         f.setIdFuncionario(1);
@@ -45,5 +46,10 @@ class JwtTokenServiceTest {
         assertTrue(serviceB.validateAndParse(token).isEmpty());
         assertTrue(serviceA.validateAndParse(token + "x").isEmpty());
         assertTrue(serviceA.validateAndParse("").isEmpty());
+    }
+
+    @Test
+    void deveRejeitarSegredoJwtCurto() {
+        assertThrows(IllegalArgumentException.class, () -> new JwtTokenService("curto", 3600));
     }
 }

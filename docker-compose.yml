@@ -7,7 +7,7 @@ services:
     environment:
       POSTGRES_DB: ${DB_NAME:-estoquefacil}
       POSTGRES_USER: ${DB_USER:-estoquefacil}
-      POSTGRES_PASSWORD: ${DB_PASSWORD:-estoquefacil123}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Configure DB_PASSWORD in .env}
     volumes:
       - pg_data:/var/lib/postgresql/data
     healthcheck:
@@ -34,7 +34,7 @@ services:
       DB_PORT: ${DB_PORT:-5432}
       DB_NAME: ${DB_NAME:-estoquefacil}
       DB_USER: ${DB_USER:-estoquefacil}
-      DB_PASSWORD: ${DB_PASSWORD:-estoquefacil123}
+      DB_PASSWORD: ${DB_PASSWORD:?Configure DB_PASSWORD in .env}
       DB_SSL_MODE: ${DB_SSL_MODE:-prefer}
       MAIL_HOST: ${MAIL_HOST:-}
       MAIL_PORT: ${MAIL_PORT:-587}
@@ -56,7 +56,7 @@ services:
       CLUSTER_ELECTION_TIMEOUT_MIN_MS: ${CLUSTER_ELECTION_TIMEOUT_MIN_MS:-2500}
       CLUSTER_ELECTION_TIMEOUT_MAX_MS: ${CLUSTER_ELECTION_TIMEOUT_MAX_MS:-4500}
       CLUSTER_REPLICATION_TIMEOUT_MS: ${CLUSTER_REPLICATION_TIMEOUT_MS:-3000}
-      JWT_SECRET: ${JWT_SECRET:-estoquefacil-jwt-dev-secret-change-me-32b!}
+      JWT_SECRET: ${JWT_SECRET:?Configure JWT_SECRET in .env (minimum 32 bytes)}
       CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-*}
     healthcheck:
       test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/8080 && printf \"GET /actuator/health HTTP/1.0\\r\\nHost: localhost\\r\\n\\r\\n\" >&3 && grep -q \"200\" <&3'"]
@@ -85,14 +85,14 @@ services:
       DB_PORT: ${DB_PORT:-5432}
       DB_NAME: ${DB_NAME:-estoquefacil}
       DB_USER: ${DB_USER:-estoquefacil}
-      DB_PASSWORD: ${DB_PASSWORD:-estoquefacil123}
+      DB_PASSWORD: ${DB_PASSWORD:?Configure DB_PASSWORD in .env}
       DB_SSL_MODE: ${DB_SSL_MODE:-prefer}
       MAIL_HOST: ${MAIL_HOST:-}
       MAIL_PORT: ${MAIL_PORT:-587}
       MAIL_USERNAME: ${MAIL_USERNAME:-}
       MAIL_PASSWORD: ${MAIL_PASSWORD:-}
       CLUSTER_ENABLED: ${CLUSTER_ENABLED:-false}
-      CLUSTER_NODE_ID: ${CLUSTER_NODE_ID:-1}
+      CLUSTER_NODE_ID: ${CLUSTER_NODE_ID_2:-2}
       CLUSTER_NODE_NAME: ${CLUSTER_NODE_NAME_2:-${CLUSTER_NODE_NAME:-NODE-02}}
       CLUSTER_SELF_URL: ${CLUSTER_SELF_URL:-http://backend-2:8080}
       CLUSTER_TOTAL_NODES: ${CLUSTER_TOTAL_NODES:-3}
@@ -107,7 +107,7 @@ services:
       CLUSTER_ELECTION_TIMEOUT_MIN_MS: ${CLUSTER_ELECTION_TIMEOUT_MIN_MS:-2500}
       CLUSTER_ELECTION_TIMEOUT_MAX_MS: ${CLUSTER_ELECTION_TIMEOUT_MAX_MS:-4500}
       CLUSTER_REPLICATION_TIMEOUT_MS: ${CLUSTER_REPLICATION_TIMEOUT_MS:-3000}
-      JWT_SECRET: ${JWT_SECRET:-estoquefacil-jwt-dev-secret-change-me-32b!}
+      JWT_SECRET: ${JWT_SECRET:?Configure JWT_SECRET in .env (minimum 32 bytes)}
       CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-*}
     healthcheck:
       test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/8080 && printf \"GET /actuator/health HTTP/1.0\\r\\nHost: localhost\\r\\n\\r\\n\" >&3 && grep -q \"200\" <&3'"]

@@ -15,7 +15,9 @@ LB_PORT="${PORTABLE_LB_PORT:-8080}"
 DB_PORT="${PORTABLE_DB_PORT:-5433}"
 DB_NAME="estoquefacil"
 DB_USER="estoquefacil"
-DB_PASS="estoquefacil123"
+DB_PASS="${PORTABLE_DB_PASSWORD:-}"
+JWT_SECRET_OVERRIDE="${JWT_SECRET:-}"
+JWT_SECRET="$JWT_SECRET_OVERRIDE"
 PGDATA_ARG=""
 
 while [ "$#" -gt 0 ]; do
@@ -115,6 +117,27 @@ PG_SOCK_DIR="/tmp/estoquefacil-pgsock"
 mkdir -p "$RUN_DIR" "$LOG_DIR" "$PGDATA" "$PG_SOCK_DIR" "${STATE_DIR}/backups"
 chmod 700 "$PGDATA" "$PG_SOCK_DIR"
 
+DB_PASSWORD_FILE="${PGDATA}/.estoquefacil-db-password"
+if [ -s "$DB_PASSWORD_FILE" ]; then
+  DB_PASS="$(tr -d '\r\n' < "$DB_PASSWORD_FILE")"
+elif [ -n "$DB_PASS" ]; then
+  :
+elif [ ! -f "${PGDATA}/PG_VERSION" ]; then
+  DB_PASS="$(od -An -N32 -tx1 /dev/urandom | tr -d ' \n')"
+else
+  echo "ERRO: Defina PORTABLE_DB_PASSWORD para o banco existente sem arquivo de credenciais." >&2
+  exit 1
+fi
+
+JWT_SECRET_FILE="${PGDATA}/.estoquefacil-jwt-secret"
+if [ -z "$JWT_SECRET" ]; then
+  if [ -s "$JWT_SECRET_FILE" ]; then
+    JWT_SECRET="$(tr -d '\r\n' < "$JWT_SECRET_FILE")"
+  else
+    JWT_SECRET="$(od -An -N32 -tx1 /dev/urandom | tr -d ' \n')"
+  fi
+fi
+
 if [ ! -f "${PGDATA}/PG_VERSION" ]; then
   echo "[PG] Inicializando banco portátil em ${PGDATA}..."
   PWFILE="${RUN_DIR}/.pgpass_init"
@@ -130,6 +153,16 @@ unix_socket_directories = '${PG_SOCK_DIR}'
 shared_buffers = 32MB
 max_connections = 50
 EOF
+fi
+
+if [ ! -s "$DB_PASSWORD_FILE" ]; then
+  printf '%s\n' "$DB_PASS" > "$DB_PASSWORD_FILE"
+  chmod 600 "$DB_PASSWORD_FILE"
+fi
+
+if [ ! -s "$JWT_SECRET_FILE" ] || [ -n "$JWT_SECRET_OVERRIDE" ]; then
+  printf '%s\n' "$JWT_SECRET" > "$JWT_SECRET_FILE"
+  chmod 600 "$JWT_SECRET_FILE"
 fi
 
 if ! "${PG_BIN}/pg_ctl" -D "$PGDATA" status >/dev/null 2>&1; then
@@ -159,6 +192,7 @@ APP_MODE=${APP_MODE}
 APP_JAR=${APP_JAR}
 APP_CP=${APP_CP}
 EOF
+chmod 600 "${RUN_DIR}/portable.env"
 
 COMMON_PROPS=(
   --spring.docker.compose.enabled=false
@@ -170,7 +204,7 @@ COMMON_PROPS=(
   --DB_SSL_MODE=disable
   --CLUSTER_ENABLED=false
   --CLUSTER_QUORUM_ENABLED=false
-  --JWT_SECRET=estoquefacil-portable-jwt-secret-change-me
+  --JWT_SECRET="${JWT_SECRET}"
   --CORS_ALLOWED_ORIGINS=*
   --BACKUP_DIR="${STATE_DIR}/backups"
 )

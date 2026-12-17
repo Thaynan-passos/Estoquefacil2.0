@@ -20,6 +20,20 @@ $StateDir = Join-Path $Root ".local-cluster"
 $LogDir = Join-Path $StateDir "logs"
 New-Item -ItemType Directory -Path $StateDir, $LogDir -Force | Out-Null
 
+function New-SecretHex {
+    $bytes = New-Object byte[] 32
+    $rng = [Security.Cryptography.RandomNumberGenerator]::Create()
+    try {
+        $rng.GetBytes($bytes)
+    } finally {
+        $rng.Dispose()
+    }
+    return [BitConverter]::ToString($bytes).Replace("-", "").ToLowerInvariant()
+}
+
+$ClusterSyncSecret = if ($env:CLUSTER_SYNC_SECRET) { $env:CLUSTER_SYNC_SECRET } else { New-SecretHex }
+$JwtSecret = if ($env:JWT_SECRET) { $env:JWT_SECRET } else { New-SecretHex }
+
 # 1. Localizar binários do PostgreSQL
 $PgBin = $null
 $pgCtlCmd = Get-Command pg_ctl.exe -ErrorAction SilentlyContinue
@@ -111,8 +125,8 @@ function Start-LocalJavaNode([int]$nodeId, [int]$httpPort, [int]$dbPort, [string
         "-DCLUSTER_SELF_URL=http://127.0.0.1:$httpPort",
         "-DCLUSTER_TOTAL_NODES=3",
         "-DCLUSTER_PEERS=$peers",
-        "-DCLUSTER_SYNC_SECRET=local-cluster-secret",
-        "-DJWT_SECRET=local-cluster-jwt-secret",
+        "-DCLUSTER_SYNC_SECRET=$ClusterSyncSecret",
+        "-DJWT_SECRET=$JwtSecret",
         "-DCLUSTER_QUORUM_ENABLED=true",
         "-DCLUSTER_SEED_ENABLED=$seed",
         "-DCLUSTER_HEARTBEAT_INTERVAL_MS=1000",

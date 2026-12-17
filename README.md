@@ -100,11 +100,11 @@ cd EstoqueFacil
 
 ### Execução com Docker
 
-O PostgreSQL é iniciado pelo Docker Compose. As migrações do Flyway (`V1__baseline.sql` e `V2__cluster_tables.sql`) criam a estrutura inicial e o Hibernate valida o esquema.
+O PostgreSQL é iniciado pelo Docker Compose. As migrações do Flyway (`V1__baseline.sql` e `V2__cluster_tables.sql`) criam a estrutura inicial e o Hibernate valida o esquema. O Compose para com uma mensagem clara se `DB_PASSWORD` ou `JWT_SECRET` estiverem vazios.
 
 ### Execução Local
 
-Crie um banco PostgreSQL vazio e informe as credenciais no arquivo `.env`.
+Crie um banco PostgreSQL vazio e informe as credenciais no arquivo `.env`. Para execução local, use `DB_HOST=localhost`; o Compose configura o host `db` automaticamente.
 
 Exemplo de configuração do banco:
 
@@ -135,8 +135,21 @@ Windows PowerShell:
 Copy-Item .env.example .env
 ```
 
-As variáveis incluem conexão PostgreSQL, SMTP e, opcionalmente, configuração do cluster multi-master.
+As variáveis incluem conexão PostgreSQL, SMTP, `JWT_SECRET` e, opcionalmente, configuração do cluster multi-master. `DB_PASSWORD` e `JWT_SECRET` são obrigatórios; a chave JWT deve ter pelo menos 32 bytes e ser a mesma em todas as instâncias.
 Não é mais necessário informar dados de gerente ou setores no arquivo `.env`.
+
+Gere os segredos antes de iniciar. No PowerShell:
+
+```powershell
+$bytes = New-Object byte[] 32
+$rng = [Security.Cryptography.RandomNumberGenerator]::Create()
+$rng.GetBytes($bytes)
+[BitConverter]::ToString($bytes).Replace('-', '').ToLowerInvariant()
+$rng.Dispose()
+```
+
+Use um valor aleatório diferente para `DB_PASSWORD` e `JWT_SECRET`. No modo cluster, configure também `CLUSTER_SYNC_SECRET` com a mesma chave forte em todos os nós.
+O inicializador portátil gera e guarda suas próprias credenciais no diretório de dados; para reutilizar uma base portátil antiga sem arquivo de credenciais, informe a senha anterior em `PORTABLE_DB_PASSWORD`.
 
 ### 3.1. Criar o Gerente Inicial e os Setores
 

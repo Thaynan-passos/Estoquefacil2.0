@@ -34,13 +34,17 @@ public class JwtTokenService {
 
     @Autowired
     public JwtTokenService(
-            @Value("${security.jwt.secret:estoquefacil-local-dev-jwt-secret-change-me}") String secret,
+            @Value("${security.jwt.secret}") String secret,
             @Value("${security.jwt.expiration-seconds:28800}") long expirationSeconds
     ) {
-        String effectiveSecret = (secret == null || secret.isBlank())
-                ? "estoquefacil-local-dev-jwt-secret-change-me"
-                : secret.trim();
-        this.secretBytes = effectiveSecret.getBytes(StandardCharsets.UTF_8);
+        if (secret == null || secret.isBlank()) {
+            throw new IllegalArgumentException("JWT_SECRET deve ser definido.");
+        }
+        byte[] configuredSecret = secret.trim().getBytes(StandardCharsets.UTF_8);
+        if (configuredSecret.length < 32) {
+            throw new IllegalArgumentException("JWT_SECRET deve ter pelo menos 32 bytes.");
+        }
+        this.secretBytes = configuredSecret;
         this.expirationSeconds = Math.max(60L, expirationSeconds);
     }
 

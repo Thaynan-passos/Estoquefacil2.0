@@ -24,7 +24,8 @@ NGINX_SITE_NAME="estoquefacil-lb"
 FE_WWW_DIR="/var/www/estoquefacil-frontend"
 DB_NAME="estoquefacil"
 DB_USER="estoquefacil"
-DB_PASS="estoquefacil123"
+DB_PASS="${DB_PASSWORD:-}"
+JWT_SECRET="${JWT_SECRET:-}"
 
 usage() {
   cat <<'EOF'
@@ -338,6 +339,27 @@ run_native_mode() {
   chown -R "${RUN_USER}:${RUN_GROUP}" "$LIVE_STATE_DIR" "$pgdata_dir" "$pg_sock_dir"
   chmod 700 "$pgdata_dir" "$pg_sock_dir"
 
+  local db_password_file="${pgdata_dir}/.estoquefacil-db-password"
+  if [ -s "$db_password_file" ]; then
+    DB_PASS="$(tr -d '\r\n' < "$db_password_file")"
+  elif [ -n "$DB_PASS" ]; then
+    :
+  elif [ ! -f "${pgdata_dir}/PG_VERSION" ]; then
+    DB_PASS="$(od -An -N32 -tx1 /dev/urandom | tr -d ' \n')"
+  else
+    echo "ERRO: Defina DB_PASSWORD para acessar o PostgreSQL existente sem arquivo de credenciais." >&2
+    exit 1
+  fi
+
+  local jwt_secret_file="${pgdata_dir}/.estoquefacil-jwt-secret"
+  if [ -z "$JWT_SECRET" ]; then
+    if [ -s "$jwt_secret_file" ]; then
+      JWT_SECRET="$(tr -d '\r\n' < "$jwt_secret_file")"
+    else
+      JWT_SECRET="$(od -An -N32 -tx1 /dev/urandom | tr -d ' \n')"
+    fi
+  fi
+
   if [ ! -f "${pgdata_dir}/PG_VERSION" ]; then
     echo "[PG] Inicializando PostgreSQL em ${pgdata_dir} (usuário ${RUN_USER})..."
     local pwfile="${LIVE_STATE_DIR}/.pgpass_init"
@@ -358,6 +380,14 @@ synchronous_commit = on
 EOF
     chown "${RUN_USER}:${RUN_GROUP}" "${pgdata_dir}/postgresql.conf"
   fi
+
+  printf '%s\n' "$DB_PASS" > "$db_password_file"
+  chown "${RUN_USER}:${RUN_GROUP}" "$db_password_file"
+  chmod 600 "$db_password_file"
+
+  printf '%s\n' "$JWT_SECRET" > "$jwt_secret_file"
+  chown "${RUN_USER}:${RUN_GROUP}" "$jwt_secret_file"
+  chmod 600 "$jwt_secret_file"
 
   if ! su -s /bin/bash "$RUN_USER" -c "'${pg_bin}/pg_ctl' -D '${pgdata_dir}' status >/dev/null 2>&1"; then
     echo "[PG] Subindo PostgreSQL local em 127.0.0.1:5432..."
@@ -394,7 +424,7 @@ EOF
     exit 1
   }
 
-  local common_props="--spring.docker.compose.enabled=false --DB_HOST=127.0.0.1 --DB_PORT=5432 --DB_NAME=${DB_NAME} --DB_USER=${DB_USER} --DB_PASSWORD=${DB_PASS} --DB_SSL_MODE=disable --CLUSTER_ENABLED=${CLUSTER_ENABLED:-false} --CLUSTER_QUORUM_ENABLED=${CLUSTER_QUORUM_ENABLED:-false} --JWT_SECRET=estoquefacil-live-jwt-secret-change-me-32b --CORS_ALLOWED_ORIGINS=*"
+  local common_props="--spring.docker.compose.enabled=false --DB_HOST=127.0.0.1 --DB_PORT=5432 --DB_NAME=${DB_NAME} --DB_USER=${DB_USER} --DB_PASSWORD=${DB_PASS} --DB_SSL_MODE=disable --CLUSTER_ENABLED=${CLUSTER_ENABLED:-false} --CLUSTER_QUORUM_ENABLED=${CLUSTER_QUORUM_ENABLED:-false} --JWT_SECRET=${JWT_SECRET} --CORS_ALLOWED_ORIGINS=*"
 
   echo "[APP] Iniciando backend-1 na porta 8081..."
   su -s /bin/bash "$RUN_USER" -c "nohup java -Xms128m -Xmx384m -XX:+UseSerialGC -jar '${jar_file}' --server.port=8081 --CLUSTER_NODE_NAME=NODE-01 --CLUSTER_SELF_URL=http://127.0.0.1:8081 ${common_props} > '${log_dir}/backend-8081.log' 2>&1 & echo \$! > '${LIVE_STATE_DIR}/backend-1.pid'"

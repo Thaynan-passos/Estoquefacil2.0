@@ -7,7 +7,7 @@ services:
     environment:
       POSTGRES_DB: ${DB_NAME:-estoquefacil}
       POSTGRES_USER: ${DB_USER:-estoquefacil}
-      POSTGRES_PASSWORD: ${DB_PASSWORD:-estoquefacil123}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Configure DB_PASSWORD in .env}
     volumes:
       - pg_data_1:/var/lib/postgresql/data
     healthcheck:
@@ -25,7 +25,7 @@ services:
     environment:
       POSTGRES_DB: ${DB_NAME:-estoquefacil}
       POSTGRES_USER: ${DB_USER:-estoquefacil}
-      POSTGRES_PASSWORD: ${DB_PASSWORD:-estoquefacil123}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Configure DB_PASSWORD in .env}
     volumes:
       - pg_data_2:/var/lib/postgresql/data
     healthcheck:
@@ -43,7 +43,7 @@ services:
     environment:
       POSTGRES_DB: ${DB_NAME:-estoquefacil}
       POSTGRES_USER: ${DB_USER:-estoquefacil}
-      POSTGRES_PASSWORD: ${DB_PASSWORD:-estoquefacil123}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Configure DB_PASSWORD in .env}
     volumes:
       - pg_data_3:/var/lib/postgresql/data
     healthcheck:
@@ -72,7 +72,7 @@ services:
       DB_PORT: "5432"
       DB_NAME: ${DB_NAME:-estoquefacil}
       DB_USER: ${DB_USER:-estoquefacil}
-      DB_PASSWORD: ${DB_PASSWORD:-estoquefacil123}
+      DB_PASSWORD: ${DB_PASSWORD:?Configure DB_PASSWORD in .env}
       DB_SSL_MODE: ${DB_SSL_MODE:-prefer}
       MAIL_HOST: ${MAIL_HOST:-}
       MAIL_PORT: ${MAIL_PORT:-587}
@@ -85,8 +85,8 @@ services:
       CLUSTER_TOTAL_NODES: "3"
       CLUSTER_QUORUM_ENABLED: "true"
       CLUSTER_PEERS: "http://app-2:8080,http://app-3:8080"
-      CLUSTER_SYNC_SECRET: ${CLUSTER_SYNC_SECRET:-cluster-dev-secret-change-me}
-      JWT_SECRET: ${JWT_SECRET:-estoquefacil-jwt-dev-secret-change-me-32b!}
+      CLUSTER_SYNC_SECRET: ${CLUSTER_SYNC_SECRET:?Configure CLUSTER_SYNC_SECRET in .env}
+      JWT_SECRET: ${JWT_SECRET:?Configure JWT_SECRET in .env (minimum 32 bytes)}
       CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-*}
       CLUSTER_SEED_ENABLED: "true"
     healthcheck:
@@ -116,7 +116,7 @@ services:
       DB_PORT: "5432"
       DB_NAME: ${DB_NAME:-estoquefacil}
       DB_USER: ${DB_USER:-estoquefacil}
-      DB_PASSWORD: ${DB_PASSWORD:-estoquefacil123}
+      DB_PASSWORD: ${DB_PASSWORD:?Configure DB_PASSWORD in .env}
       DB_SSL_MODE: ${DB_SSL_MODE:-prefer}
       MAIL_HOST: ${MAIL_HOST:-}
       MAIL_PORT: ${MAIL_PORT:-587}
@@ -129,8 +129,8 @@ services:
       CLUSTER_TOTAL_NODES: "3"
       CLUSTER_QUORUM_ENABLED: "true"
       CLUSTER_PEERS: "http://app-1:8080,http://app-3:8080"
-      CLUSTER_SYNC_SECRET: ${CLUSTER_SYNC_SECRET:-cluster-dev-secret-change-me}
-      JWT_SECRET: ${JWT_SECRET:-estoquefacil-jwt-dev-secret-change-me-32b!}
+      CLUSTER_SYNC_SECRET: ${CLUSTER_SYNC_SECRET:?Configure CLUSTER_SYNC_SECRET in .env}
+      JWT_SECRET: ${JWT_SECRET:?Configure JWT_SECRET in .env (minimum 32 bytes)}
       CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-*}
       CLUSTER_SEED_ENABLED: "false"
     healthcheck:
@@ -160,7 +160,7 @@ services:
       DB_PORT: "5432"
       DB_NAME: ${DB_NAME:-estoquefacil}
       DB_USER: ${DB_USER:-estoquefacil}
-      DB_PASSWORD: ${DB_PASSWORD:-estoquefacil123}
+      DB_PASSWORD: ${DB_PASSWORD:?Configure DB_PASSWORD in .env}
       DB_SSL_MODE: ${DB_SSL_MODE:-prefer}
       MAIL_HOST: ${MAIL_HOST:-}
       MAIL_PORT: ${MAIL_PORT:-587}
@@ -173,8 +173,8 @@ services:
       CLUSTER_TOTAL_NODES: "3"
       CLUSTER_QUORUM_ENABLED: "true"
       CLUSTER_PEERS: "http://app-1:8080,http://app-2:8080"
-      CLUSTER_SYNC_SECRET: ${CLUSTER_SYNC_SECRET:-cluster-dev-secret-change-me}
-      JWT_SECRET: ${JWT_SECRET:-estoquefacil-jwt-dev-secret-change-me-32b!}
+      CLUSTER_SYNC_SECRET: ${CLUSTER_SYNC_SECRET:?Configure CLUSTER_SYNC_SECRET in .env}
+      JWT_SECRET: ${JWT_SECRET:?Configure JWT_SECRET in .env (minimum 32 bytes)}
       CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-*}
       CLUSTER_SEED_ENABLED: "false"
     healthcheck:

@@ -25,6 +25,7 @@ jobs:
       DB_NAME: ${{ vars.DB_NAME || 'estoquefacil' }}
       DB_USER: ${{ vars.DB_USER || 'estoquefacil' }}
       DB_PASSWORD: ${{ secrets.DB_PASSWORD || 'ci-test-password-123' }}
+      JWT_SECRET: ${{ secrets.JWT_SECRET || 'ci-test-only-jwt-secret-0123456789abcdef0123456789abcdef' }}
       DB_SSL_MODE: ${{ vars.DB_SSL_MODE || 'prefer' }}
       PORT: ${{ vars.PORT || '8080' }}
       MAIL_HOST: ${{ vars.MAIL_HOST || '' }}
@@ -46,6 +47,7 @@ jobs:
           DB_NAME=${DB_NAME}
           DB_USER=${DB_USER}
           DB_PASSWORD=${DB_PASSWORD}
+          JWT_SECRET=${JWT_SECRET}
           DB_SSL_MODE=${DB_SSL_MODE}
           PORT=${PORT}
           MAIL_HOST=${MAIL_HOST}
@@ -59,7 +61,7 @@ jobs:
 
       - name: Validate compose environment variables
         run: |
-          for name in DB_HOST DB_PORT DB_NAME DB_USER DB_PASSWORD; do
+          for name in DB_HOST DB_PORT DB_NAME DB_USER DB_PASSWORD JWT_SECRET; do
             if [ -z "${!name}" ]; then
               echo "GitHub Variable or Secret is missing: ${name}"
               exit 1

@@ -1,4 +1,5 @@
 # Run application: if a packaged JAR exists use it, otherwise use the Maven Wrapper to run the app
+Set-Location $PSScriptRoot
 $target = Join-Path $PSScriptRoot "target"
 if (-Not (Test-Path $target)) { New-Item -ItemType Directory -Path $target | Out-Null }
 $jar = Get-ChildItem -Path $target -Filter *.jar -File -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending | Select-Object -First 1
