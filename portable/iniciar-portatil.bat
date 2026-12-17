@@ -134,7 +134,12 @@ if errorlevel 1 (
 
 set "PGPASSWORD=%DB_PASS%"
 "%PG_BIN%\psql.exe" -h 127.0.0.1 -p %DB_PORT% -U postgres -d postgres -c "DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = '%DB_USER%') THEN CREATE ROLE %DB_USER% WITH LOGIN PASSWORD '%DB_PASS%'; END IF; END $$;" >nul 2>&1
-for /f "usebackq delims=" %%R in (`"%PG_BIN%\psql.exe" -h 127.0.0.1 -p %DB_PORT% -U postgres -d postgres -tAc "SELECT 1 FROM pg_database WHERE datname='%DB_NAME%'"`) do set "DB_EXISTS=%%R"
+set "DB_EXISTS="
+"%PG_BIN%\psql.exe" -h 127.0.0.1 -p %DB_PORT% -U postgres -d postgres -tAc "SELECT 1 FROM pg_database WHERE datname='%DB_NAME%'" > "%RUN_DIR%\.db_exists" 2>nul
+if exist "%RUN_DIR%\.db_exists" (
+    set /p DB_EXISTS=<"%RUN_DIR%\.db_exists"
+    del /q "%RUN_DIR%\.db_exists" >nul 2>&1
+)
 if not "%DB_EXISTS%"=="1" (
     echo [PG] Criando banco %DB_NAME%...
     "%PG_BIN%\createdb.exe" -h 127.0.0.1 -p %DB_PORT% -U postgres -O %DB_USER% %DB_NAME%
