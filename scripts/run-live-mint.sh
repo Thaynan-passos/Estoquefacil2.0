@@ -394,7 +394,7 @@ EOF
     exit 1
   }
 
-  local common_props="--spring.docker.compose.enabled=false --DB_HOST=127.0.0.1 --DB_PORT=5432 --DB_NAME=${DB_NAME} --DB_USER=${DB_USER} --DB_PASSWORD=${DB_PASS} --DB_SSL_MODE=disable --CLUSTER_ENABLED=false --CLUSTER_QUORUM_ENABLED=false --JWT_SECRET=estoquefacil-live-jwt-secret-change-me-32b --CORS_ALLOWED_ORIGINS=*"
+  local common_props="--spring.docker.compose.enabled=false --DB_HOST=127.0.0.1 --DB_PORT=5432 --DB_NAME=${DB_NAME} --DB_USER=${DB_USER} --DB_PASSWORD=${DB_PASS} --DB_SSL_MODE=disable --CLUSTER_ENABLED=${CLUSTER_ENABLED:-false} --CLUSTER_QUORUM_ENABLED=${CLUSTER_QUORUM_ENABLED:-false} --JWT_SECRET=estoquefacil-live-jwt-secret-change-me-32b --CORS_ALLOWED_ORIGINS=*"
 
   echo "[APP] Iniciando backend-1 na porta 8081..."
   su -s /bin/bash "$RUN_USER" -c "nohup java -Xms128m -Xmx384m -XX:+UseSerialGC -jar '${jar_file}' --server.port=8081 --CLUSTER_NODE_NAME=NODE-01 --CLUSTER_SELF_URL=http://127.0.0.1:8081 ${common_props} > '${log_dir}/backend-8081.log' 2>&1 & echo \$! > '${LIVE_STATE_DIR}/backend-1.pid'"
@@ -463,6 +463,26 @@ server {
     }
 
     location /actuator/ {
+        proxy_pass http://backend_pool;
+        proxy_http_version 1.1;
+        proxy_set_header Connection "";
+        proxy_set_header Host \$http_host;
+        proxy_set_header X-Real-IP \$remote_addr;
+        proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto \$scheme;
+        proxy_set_header X-Forwarded-Host \$http_host;
+
+        proxy_connect_timeout 3s;
+        proxy_send_timeout 15s;
+        proxy_read_timeout 30s;
+
+        proxy_next_upstream error timeout invalid_header http_502 http_503 http_504;
+        proxy_next_upstream_tries 3;
+
+        add_header X-Upstream-Addr \$upstream_addr always;
+    }
+
+    location /internal/ {
         proxy_pass http://backend_pool;
         proxy_http_version 1.1;
         proxy_set_header Connection "";

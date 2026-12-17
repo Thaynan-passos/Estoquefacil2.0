@@ -46,6 +46,10 @@ if [ -z "$PG_BIN" ] || [ ! -x "${PG_BIN}/pg_ctl" ]; then
   exit 1
 fi
 
+if [ -d "${ROOT_DIR}/runtime/pgsql/lib" ]; then
+  export LD_LIBRARY_PATH="${ROOT_DIR}/runtime/pgsql/lib:${LD_LIBRARY_PATH:-}"
+fi
+
 PGDATA_DIR="${PGDATA:-${ROOT_DIR}/data/pgdata-node0${CLUSTER_NODE_ID:-1}}"
 PG_SOCK_DIR="${PG_SOCK_DIR:-/tmp/estoquefacil-pgsock-node${CLUSTER_NODE_ID:-1}}"
 mkdir -p "$PGDATA_DIR" "$PG_SOCK_DIR"

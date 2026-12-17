@@ -39,4 +39,5 @@ replay_pid*
 .act.vars
 .local-cluster/
 portable-dist/
+portable-dist-*/
 backups/

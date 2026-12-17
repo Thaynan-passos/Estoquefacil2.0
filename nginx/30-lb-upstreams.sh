@@ -104,6 +104,26 @@ server {
         add_header X-Upstream-Addr $upstream_addr always;
     }
 
+    location /internal/ {
+        proxy_pass http://backend_pool;
+        proxy_http_version 1.1;
+        proxy_set_header Connection "";
+        proxy_set_header Host $http_host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Forwarded-Host $http_host;
+
+        proxy_connect_timeout 3s;
+        proxy_send_timeout 15s;
+        proxy_read_timeout 30s;
+
+        proxy_next_upstream error timeout invalid_header http_502 http_503 http_504;
+        proxy_next_upstream_tries 3;
+
+        add_header X-Upstream-Addr $upstream_addr always;
+    }
+
     location / {
         proxy_pass http://frontend_pool;
         proxy_http_version 1.1;

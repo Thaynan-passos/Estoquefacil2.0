@@ -10,7 +10,8 @@ out
 .mvn-cache
 .local-cluster
 backups
-portable-dist
+portable
+portable-dist*
 .env
 .env.*
 .env.properties

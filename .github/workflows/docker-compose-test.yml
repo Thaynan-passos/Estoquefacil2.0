@@ -27,7 +27,6 @@ jobs:
       DB_PASSWORD: ${{ secrets.DB_PASSWORD || 'ci-test-password-123' }}
       DB_SSL_MODE: ${{ vars.DB_SSL_MODE || 'prefer' }}
       PORT: ${{ vars.PORT || '8080' }}
-      APP_DOMAIN: ${{ vars.APP_DOMAIN || ':80' }}
       MAIL_HOST: ${{ vars.MAIL_HOST || '' }}
       MAIL_PORT: ${{ vars.MAIL_PORT || '587' }}
       MAIL_USERNAME: ${{ secrets.MAIL_USERNAME || '' }}
@@ -49,7 +48,6 @@ jobs:
           DB_PASSWORD=${DB_PASSWORD}
           DB_SSL_MODE=${DB_SSL_MODE}
           PORT=${PORT}
-          APP_DOMAIN=${APP_DOMAIN}
           MAIL_HOST=${MAIL_HOST}
           MAIL_PORT=${MAIL_PORT}
           MAIL_USERNAME=${MAIL_USERNAME}

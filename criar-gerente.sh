@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Cria o gerente inicial do EstoqueFacil em ambientes Linux (AWS EC2 / Docker / Local)
+# Cria o gerente inicial do EstoqueFacil em ambientes Linux (Docker / Local)
 # sem precisar armazenar credenciais do gerente no arquivo .env.
 #
 # Uso:
 #   ./criar-gerente.sh
 #   ./criar-gerente.sh --permitir-outro-gerente
-#   ./criar-gerente.sh --compose-file docker-compose.aws.yml
+#   ./criar-gerente.sh --compose-file docker-compose.cluster-test.yml
 
 PERMITIR_MULTIPLOS="false"
 MODO="auto"
@@ -84,7 +84,7 @@ detect_compose_and_service() {
   if [[ -n "$COMPOSE_FILE" ]]; then
     files="$COMPOSE_FILE"
   else
-    files="docker-compose.aws-cluster.yml docker-compose.aws.yml docker-compose.cluster-test.yml docker-compose.yml"
+    files="docker-compose.cluster-test.yml docker-compose.yml"
   fi
 
   local candidates=""

@@ -98,3 +98,22 @@ Acesse: `http://localhost:8080` (ou diretamente nos nós `:8081`, `:8082`, `:808
     sudo bash scripts/stop-live-mint.sh
     ```
   - *Atenção:* Em sessão Live sem persistência, os dados em `/tmp` são perdidos ao reiniciar; para persistir o banco no modo native, informe `--pgdata /caminho/em/disco-ou-usb-ext4`.
+
+---
+
+## 5. Modo 100% Portátil (PC Bloqueado — Sem Docker, Sem Root/Admin e Sem Nenhuma Dependência Instalada)
+
+Quando o PC de destino não tem Docker, Java, PostgreSQL, Nginx, Python, internet ou acesso de administrador/root (ou bloqueia PowerShell):
+
+1. **Gere o pacote autocontido uma única vez** em uma máquina de build:
+   - **Windows:** `.\build-portable-bundle.ps1` (gera `portable-dist-win/` com `runtime\jre21`, `runtime\pgsql`, `frontend/` e lançadores `.bat`).
+   - **Linux:** `./scripts/build-portable-bundle.sh ./portable-dist --pgsql-dir /caminho/pgsql` (gera `portable-dist/` com `runtime/jre21`, `runtime/pgsql`, `frontend/` e lançadores `.sh`).
+2. **Copie a pasta gerada para o pendrive** e execute no PC bloqueado:
+   - **Windows (sem admin, sem PowerShell):** execute `iniciar-portatil.bat`, depois `criar-gerente-portatil.bat` e acesse `http://127.0.0.1:8080`. Para encerrar: `parar-portatil.bat`.
+   - **Linux (sem `sudo`/`root`, sem `apt`, sem Docker/Nginx):**
+     ```bash
+     bash iniciar-portatil.sh
+     bash criar-gerente-portatil.sh
+     ```
+     Acesse `http://127.0.0.1:8080`. Para encerrar: `bash parar-portatil.sh`.
+3. **Como funciona sem Nginx/Docker:** o próprio runtime Java embarcado (`PortableLoadBalancer` via `--portable-lb`) sobe o Load Balancer na porta `8080`, servindo o `frontend/` separado e balanceando `/api/`, `/actuator/` e `/internal/` entre 2 backends (`127.0.0.1:8081` e `127.0.0.1:8082`) conectados ao PostgreSQL portátil (`127.0.0.1:5433`).

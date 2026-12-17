@@ -13,22 +13,31 @@ Este guia descreve como preparar e executar os 3 nós (`NODE-01`, `NODE-02`, `NO
 
 ---
 
-## 2. Gerando o Pacote Portátil
+## 2. Gerando o Pacote Portátil (100% Sem Dependências)
 
-Em uma máquina Linux (ou WSL) com JDK 21+ e Maven:
-
+### No Linux (ou WSL) com JDK 21+ e Maven:
 ```bash
-./scripts/build-portable-bundle.sh ./portable-dist
+./scripts/build-portable-bundle.sh ./portable-dist --pgsql-dir /caminho/para/pgsql-linux
 ```
-
 O comando gera `portable-dist/` contendo:
 - `EstoqueFacil-0.0.1-SNAPSHOT.jar`
-- `runtime/jre21/` (JRE reduzido via `jlink`, independente do Java do sistema)
+- `runtime/jre21/` (JRE reduzido via `jlink` com `jdk.httpserver`, independente do Java do sistema)
+- `runtime/pgsql/` (quando `--pgsql-dir` é informado)
 - `frontend/` (SPA estática offline)
-- `scripts/` (automação completa em Bash)
+- `iniciar-portatil.sh`, `parar-portatil.sh`, `criar-gerente-portatil.sh` (execução 100% em espaço de usuário, **sem `root`/`sudo`, sem `apt`, sem Docker e sem Nginx instalados**)
+- `scripts/` (automação completa em Bash para cluster 3 nós)
 - `config/` (`node-01.env.example`, `node-02.env.example`, `node-03.env.example`)
 
-> **PostgreSQL portátil sem `root`:** Caso o computador alvo não permita instalar pacotes (`apt install postgresql`), copie os binários extraídos do PostgreSQL 17 Linux x86_64 para `portable-dist/runtime/pgsql/` (`bin/` e `lib/`). O script `scripts/start-node.sh` detecta automaticamente `runtime/pgsql/bin` e inicializa o banco em espaço de usuário usando socket UNIX em `run/pgsock` (sem tocar em `/var/run/postgresql` ou `/var/lib/postgresql`).
+### No Windows com JDK 21+ (sem precisar de Docker nem admin no PC final):
+```powershell
+.\build-portable-bundle.ps1
+```
+Gera `portable-dist-win/` com `runtime\jre21`, `runtime\pgsql`, `frontend\` e `iniciar-portatil.bat`, `parar-portatil.bat`, `criar-gerente-portatil.bat` (funciona mesmo com PowerShell bloqueado por política corporativa).
+
+> **Modo 100% Portátil em PC bloqueado (sem Docker, sem root/admin, sem internet):**
+> - **Linux:** `bash iniciar-portatil.sh` (sobe PostgreSQL portátil na porta `5433`, 2 backends nas portas `8081`/`8082` e o `PortableLoadBalancer` + frontend em `http://127.0.0.1:8080`).
+> - **Windows:** dê dois cliques em `iniciar-portatil.bat` (ou execute no `cmd`).
+> - **PostgreSQL portátil sem `root`:** o `runtime/pgsql/` roda com usuário comum e socket UNIX em `/tmp/estoquefacil-pgsock` (sem tocar em `/var/run/postgresql` ou `/var/lib/postgresql`).
 
 ---
 
