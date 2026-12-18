@@ -3,31 +3,28 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>EstoqueFácil — Sistema Distribuído (3 Nós)</title>
-  <link rel="stylesheet" href="./styles.css" />
+  <title>Estoque Fácil</title>
+  <link rel="stylesheet" href="./styles.css?v=20261218-3" />
 </head>
 <body>
   <header class="cluster-bar" id="clusterBar">
     <div class="cluster-bar-left">
-      <span class="brand-badge">EstoqueFácil 2.0</span>
+      <span class="brand-badge">Estoque Fácil</span>
       <span id="clusterStatusPill" class="status-pill status-warn">Conectando...</span>
-      <span id="leaderIndicator" class="meta-chip">Líder: -</span>
-      <span id="activeNodeIndicator" class="meta-chip">Endpoint ativo: -</span>
     </div>
     <div class="cluster-bar-right">
-      <button type="button" id="btnConfigNodes" class="btn btn-secondary btn-sm">Configurar Nós LAN</button>
       <button type="button" id="btnLogout" class="btn btn-danger btn-sm hidden">Sair</button>
     </div>
   </header>
 
   <div id="degradedBanner" class="degraded-banner hidden">
-    Modo Degradado Seguro (Somente Leitura): Apenas 1 nó ativo. Operações de escrita estão bloqueadas para evitar inconsistência e split-brain.
+    Sistema em modo somente leitura no momento. Operações de escrita estão temporariamente indisponíveis.
   </div>
 
   <main id="loginView" class="login-wrapper">
     <section class="login-card">
-      <h1>EstoqueFácil</h1>
-      <p class="subtitle">Acesso Distribuído com Failover Automático</p>
+      <h1>Estoque Fácil</h1>
+      <p class="subtitle">Sistema de Gerenciamento de Estoque</p>
       <div id="loginError" class="alert alert-error hidden"></div>
       <form id="loginForm">
         <label for="loginCpf">CPF</label>
@@ -36,7 +33,6 @@
         <input id="loginSenha" type="password" placeholder="Sua senha" required />
         <button type="submit" class="btn btn-primary btn-block">Entrar</button>
       </form>
-      <div class="login-nodes-preview" id="loginNodesPreview"></div>
     </section>
   </main>
 
@@ -54,19 +50,7 @@
     </section>
   </div>
 
-  <dialog id="nodesModal" class="modal">
-    <form method="dialog" id="nodesForm" class="modal-card">
-      <h3>Configurar Endpoints dos 3 Nós (LAN)</h3>
-      <p class="muted">As leituras são balanceadas (Round-Robin) entre nós saudáveis e as escritas vão ao líder com failover automático.</p>
-      <div id="nodesInputs"></div>
-      <div class="modal-actions">
-        <button type="button" id="btnCancelNodes" class="btn btn-secondary">Cancelar</button>
-        <button type="submit" class="btn btn-primary">Salvar e Reconectar</button>
-      </div>
-    </form>
-  </dialog>
-
   <script src="./config.js"></script>
-  <script type="module" src="./app.js"></script>
+  <script type="module" src="./app.js?v=20261218-3"></script>
 </body>
 </html>

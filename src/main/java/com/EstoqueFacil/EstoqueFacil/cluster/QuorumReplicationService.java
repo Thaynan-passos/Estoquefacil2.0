@@ -42,7 +42,8 @@ public class QuorumReplicationService {
         factory.setConnectTimeout(properties.getReplicationTimeoutMs());
         factory.setReadTimeout(properties.getReplicationTimeoutMs());
         this.restClient = RestClient.builder().requestFactory(factory).build();
-        this.executor = Executors.newFixedThreadPool(4, r -> {
+        int poolSize = Math.max(4, Math.min(32, properties.getPeers().size() + 2));
+        this.executor = Executors.newFixedThreadPool(poolSize, r -> {
             Thread t = new Thread(r, "quorum-repl");
             t.setDaemon(true);
             return t;

@@ -20,5 +20,7 @@ public interface SetorRepository extends JpaRepository<Setor,Integer> {
     Setor deleteById(int id);
     List<Setor> findAll();
     boolean existsByTipoSetor(TipoSetor tipoSetor);
+    boolean existsByNomeSetorIgnoreCase(String nomeSetor);
+    Optional<Setor> findByNomeSetorIgnoreCase(String nomeSetor);
 }
 

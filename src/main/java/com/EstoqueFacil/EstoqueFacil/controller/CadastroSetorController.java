@@ -84,6 +84,8 @@ public class CadastroSetorController {
             redirectAttributes.addFlashAttribute("sucesso", "Setor '" + setor.getNomeSetor() + "' cadastrado com sucesso.");
         } catch (ErroDePreenchimentoInvalidoException e) {
             redirectAttributes.addFlashAttribute("erro", e.getMessage());
+        } catch (DataIntegrityViolationException e) {
+            redirectAttributes.addFlashAttribute("erro", "Já existe um setor cadastrado com esse nome.");
         } catch (Exception e) {
             redirectAttributes.addFlashAttribute("erro", "Não foi possível cadastrar o setor. Verifique os dados informados.");
         }

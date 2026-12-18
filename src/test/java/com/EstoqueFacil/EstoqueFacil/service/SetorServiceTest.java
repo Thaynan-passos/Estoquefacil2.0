@@ -48,6 +48,16 @@ class SetorServiceTest {
                         TipoSetor tipo = (TipoSetor) args[0];
                         yield armazenados.stream().anyMatch(s -> s.getTipoSetor() == tipo);
                     }
+                    case "existsByNomeSetorIgnoreCase" -> {
+                        String nome = args[0] == null ? "" : (String) args[0];
+                        yield armazenados.stream().anyMatch(s -> s.getNomeSetor() != null && s.getNomeSetor().equalsIgnoreCase(nome));
+                    }
+                    case "findByNomeSetorIgnoreCase" -> {
+                        String nome = args[0] == null ? "" : (String) args[0];
+                        yield armazenados.stream()
+                                .filter(s -> s.getNomeSetor() != null && s.getNomeSetor().equalsIgnoreCase(nome))
+                                .findFirst();
+                    }
                     case "findAll" -> new ArrayList<>(armazenados);
                     case "findById" -> {
                         Integer id = ((Number) args[0]).intValue();
@@ -146,5 +156,78 @@ class SetorServiceTest {
     @Test
     void deveLancarExcecaoAoDeletarSetorInexistente() {
         assertThrows(NoSuchElementException.class, () -> setorService.deletarSetorPorId(99));
+    }
+
+    @Test
+    void deveBloquearCadastroDeSetorDuplicadoIgnorandoMaiusculasEspacosEAcentos() {
+        Setor base = new Setor();
+        base.setNomeSetor("Almoxarifado   Central");
+        base.setCapacidade(100);
+        base.setTipoSetor(TipoSetor.SETOR_ALMOXARIFE);
+        base.setEndereco(new Endereco());
+        Setor salvo = setorService.cadastrarSetor(base);
+        assertEquals("Almoxarifado Central", salvo.getNomeSetor());
+
+        Setor gerencia = new Setor();
+        gerencia.setNomeSetor("Gerência");
+        gerencia.setCapacidade(20);
+        gerencia.setTipoSetor(TipoSetor.SETOR_GERENCIA);
+        gerencia.setEndereco(new Endereco());
+        setorService.cadastrarSetor(gerencia);
+
+        for (String duplicado : List.of("almoxarifado central", "  ALMOXARIFADO CENTRAL  ", "Almoxarifado   Central", "gerencia", "GERÊNCIA")) {
+            Setor tentativa = new Setor();
+            tentativa.setNomeSetor(duplicado);
+            tentativa.setCapacidade(10);
+            tentativa.setTipoSetor(TipoSetor.SETOR_GERAL);
+            tentativa.setEndereco(new Endereco());
+            assertThrows(ErroDePreenchimentoInvalidoException.class, () -> setorService.cadastrarSetor(tentativa),
+                    "Deveria bloquear nome equivalente: " + duplicado);
+        }
+    }
+
+    @Test
+    void deveBloquearAtualizacaoParaNomeDeOutroSetorMasPermitirMesmoSetor() {
+        Setor s1 = new Setor();
+        s1.setNomeSetor("Financeiro");
+        s1.setCapacidade(10);
+        s1.setTipoSetor(TipoSetor.SETOR_FINANCEIRO);
+        s1.setEndereco(new Endereco());
+        s1 = setorService.cadastrarSetor(s1);
+
+        Setor s2 = new Setor();
+        s2.setNomeSetor("Operacional");
+        s2.setCapacidade(25);
+        s2.setTipoSetor(TipoSetor.SETOR_OPERACIONAL);
+        s2.setEndereco(new Endereco());
+        s2 = setorService.cadastrarSetor(s2);
+
+        Setor alteracaoDuplicada = new Setor();
+        alteracaoDuplicada.setNomeSetor("  financeiro ");
+        alteracaoDuplicada.setCapacidade(30);
+        final int idS2 = s2.getIdSetor();
+        assertThrows(ErroDePreenchimentoInvalidoException.class,
+                () -> setorService.atualizarSetorPorId(idS2, alteracaoDuplicada));
+
+        Setor alteracaoPropria = new Setor();
+        alteracaoPropria.setNomeSetor("FINANCEIRO");
+        alteracaoPropria.setCapacidade(40);
+        Setor atualizado = setorService.atualizarSetorPorId(s1.getIdSetor(), alteracaoPropria);
+        assertEquals("FINANCEIRO", atualizado.getNomeSetor());
+        assertEquals(40, atualizado.getCapacidade());
+    }
+
+    @Test
+    void criarSetoresPadraoNaoDeveDuplicarNomeExistenteDeOutroTipo() {
+        Setor existente = new Setor();
+        existente.setNomeSetor("Gerência");
+        existente.setCapacidade(15);
+        existente.setTipoSetor(TipoSetor.SETOR_GERAL);
+        existente.setEndereco(new Endereco());
+        setorService.cadastrarSetor(existente);
+
+        List<Setor> criados = setorService.criarSetoresPadrao(null);
+        assertEquals(2, criados.size());
+        assertTrue(criados.stream().noneMatch(s -> "Gerência".equalsIgnoreCase(s.getNomeSetor())));
     }
 }

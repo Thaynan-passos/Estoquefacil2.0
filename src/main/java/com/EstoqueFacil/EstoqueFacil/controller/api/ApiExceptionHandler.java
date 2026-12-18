@@ -5,6 +5,7 @@ import com.EstoqueFacil.EstoqueFacil.exception.ErroDePreenchimentoInvalidoExcept
 import com.EstoqueFacil.EstoqueFacil.exception.ObjetoNaoEncontrado;
 import com.EstoqueFacil.EstoqueFacil.exception.TelefoneInvalidoException;
 import com.EstoqueFacil.EstoqueFacil.exception.ValorEquivocado;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -46,6 +47,17 @@ public class ApiExceptionHandler {
                 .orElse("Dados inválidos.");
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                 .body(Map.of("error", "VALIDATION_ERROR", "message", msg));
+    }
+
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<Map<String, Object>> handleDataIntegrity(DataIntegrityViolationException ex) {
+        Throwable cause = ex.getMostSpecificCause();
+        String details = cause != null && cause.getMessage() != null ? cause.getMessage().toLowerCase() : "";
+        String mensagem = details.contains("uq_setor_nome_lower")
+                ? "Já existe um setor cadastrado com esse nome."
+                : "Operação não permitida: registro duplicado ou vinculado a outros dados.";
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(Map.of("error", "CONFLICT", "message", mensagem));
     }
 
     @ExceptionHandler(Exception.class)

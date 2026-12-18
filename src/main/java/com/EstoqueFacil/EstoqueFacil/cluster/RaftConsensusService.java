@@ -74,7 +74,8 @@ public class RaftConsensusService {
         factory.setConnectTimeout(Math.min(properties.getHttpTimeoutMs(), 1500));
         factory.setReadTimeout(Math.min(properties.getHttpTimeoutMs(), 1500));
         this.restClient = RestClient.builder().requestFactory(factory).build();
-        this.executor = Executors.newFixedThreadPool(4, r -> {
+        int poolSize = Math.max(4, Math.min(32, properties.getPeers().size() + 2));
+        this.executor = Executors.newFixedThreadPool(poolSize, r -> {
             Thread t = new Thread(r, "raft-rpc");
             t.setDaemon(true);
             return t;
