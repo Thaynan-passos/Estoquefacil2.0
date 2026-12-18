@@ -1,11 +1,12 @@
 <!DOCTYPE html>
-<html lang="pt" xmlns:th="http://www.thymeleaf.org">
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="_csrf" th:if="${_csrf != null}" th:content="${_csrf.token}"/>
     <meta name="_csrf_header" th:if="${_csrf != null}" th:content="${_csrf.headerName}"/>
     <title>Nova Requisição - Estoque Fácil</title>
-    <link rel="stylesheet" href="/static/css/requisicoes.css" th:href="@{/css/requisicoes.css}"/>
+    <link rel="stylesheet" th:href="@{/css/requisicoes.css}"/>
 </head>
 <body>
 <div id="painel">

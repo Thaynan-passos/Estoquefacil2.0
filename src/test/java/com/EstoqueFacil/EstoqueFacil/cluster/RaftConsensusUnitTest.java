@@ -113,4 +113,30 @@ class RaftConsensusUnitTest {
         filter.doFilter(loginReq, loginRes, (req, res) -> loginCalled[0] = true);
         assertTrue(loginCalled[0]);
     }
+
+    @Test
+    void deveEscalarQuorumESequencesParaNNos() {
+        ClusterProperties props5 = new ClusterProperties();
+        props5.setEnabled(true);
+        props5.setNodeId(5);
+        props5.setTotalNodes(5);
+        props5.setSyncSecret("segredo-cluster");
+        props5.setQuorumEnabled(true);
+
+        props5.validate();
+        assertEquals(3, props5.getQuorumRequired());
+        assertEquals("NODE-05", props5.getNodeName());
+
+        ClusterProperties props7 = new ClusterProperties();
+        props7.setEnabled(true);
+        props7.setNodeId(1);
+        props7.setTotalNodes(7);
+        props7.setSyncSecret("segredo-cluster");
+        props7.setQuorumEnabled(true);
+        assertEquals(4, props7.getQuorumRequired());
+
+        assertEquals(5L, ClusterDatabaseBootstrap.computeNextSequenceValue(0L, 5, 5));
+        assertEquals(10L, ClusterDatabaseBootstrap.computeNextSequenceValue(5L, 5, 5));
+        assertEquals(6L, ClusterDatabaseBootstrap.computeNextSequenceValue(5L, 1, 5));
+    }
 }

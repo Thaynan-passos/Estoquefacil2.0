@@ -8,8 +8,10 @@ import com.EstoqueFacil.EstoqueFacil.repository.SetorRepository;
 import com.EstoqueFacil.EstoqueFacil.exception.ErroDePreenchimentoInvalidoException;
 import org.springframework.stereotype.Service;
 
+import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.NoSuchElementException;
 
 
@@ -55,7 +57,14 @@ public class SetorService {
             throw new ErroDePreenchimentoInvalidoException("O endereço do setor é obrigatório.");
         }
 
-        setor.setNomeSetor(setor.getNomeSetor().trim());
+        String nomeNormalizado = normalizarNomeSetor(setor.getNomeSetor());
+        if (existeSetorComNomeEquivalente(nomeNormalizado, null)) {
+            throw new ErroDePreenchimentoInvalidoException(
+                    "Já existe um setor cadastrado com o nome '" + nomeNormalizado + "'."
+            );
+        }
+
+        setor.setNomeSetor(nomeNormalizado);
         return setorRepository.save(setor);
     }
 
@@ -94,10 +103,26 @@ public class SetorService {
     }
 
     public Setor atualizarSetorPorId(int id, Setor dadosAtualizado) {
+        if (dadosAtualizado == null) {
+            throw new ErroDePreenchimentoInvalidoException("Os dados do setor são obrigatórios.");
+        }
+        if (dadosAtualizado.getNomeSetor() == null || dadosAtualizado.getNomeSetor().isBlank()) {
+            throw new ErroDePreenchimentoInvalidoException("O nome do setor é obrigatório.");
+        }
+        if (dadosAtualizado.getCapacidade() < 0) {
+            throw new ErroDePreenchimentoInvalidoException("A capacidade do setor não pode ser negativa.");
+        }
+
         Setor setor = buscarPorId(id);
+        String nomeNormalizado = normalizarNomeSetor(dadosAtualizado.getNomeSetor());
+        if (existeSetorComNomeEquivalente(nomeNormalizado, setor.getIdSetor())) {
+            throw new ErroDePreenchimentoInvalidoException(
+                    "Já existe um setor cadastrado com o nome '" + nomeNormalizado + "'."
+            );
+        }
 
         setor.setCapacidade(dadosAtualizado.getCapacidade());
-        setor.setNomeSetor(dadosAtualizado.getNomeSetor());
+        setor.setNomeSetor(nomeNormalizado);
         if (dadosAtualizado.getTipoSetor() != null) {
             setor.setTipoSetor(dadosAtualizado.getTipoSetor());
         }
@@ -118,7 +143,7 @@ public class SetorService {
                                       int capacidade,
                                       Endereco enderecoBase,
                                       List<Setor> criados) {
-        if (setorRepository.existsByTipoSetor(tipo)) {
+        if (setorRepository.existsByTipoSetor(tipo) || existeSetorComNomeEquivalente(nome, null)) {
             return;
         }
 
@@ -153,5 +178,31 @@ public class SetorService {
 
     private String valorOuPadrao(String valor, String padrao) {
         return (valor == null || valor.isBlank()) ? padrao : valor;
+    }
+
+    private String normalizarNomeSetor(String nome) {
+        return nome == null ? "" : nome.trim().replaceAll("\\s+", " ");
+    }
+
+    private String chaveComparacaoNome(String nome) {
+        String limpo = normalizarNomeSetor(nome);
+        String semAcento = Normalizer.normalize(limpo, Normalizer.Form.NFD)
+                .replaceAll("\\p{M}+", "");
+        return semAcento.toLowerCase(Locale.ROOT);
+    }
+
+    private boolean existeSetorComNomeEquivalente(String nomeNormalizado, Integer idIgnorado) {
+        var existente = setorRepository.findByNomeSetorIgnoreCase(nomeNormalizado);
+        if (existente != null && existente.isPresent()) {
+            Setor s = existente.get();
+            if (idIgnorado == null || !idIgnorado.equals(s.getIdSetor())) {
+                return true;
+            }
+        }
+
+        String chaveAlvo = chaveComparacaoNome(nomeNormalizado);
+        return setorRepository.findAll().stream()
+                .anyMatch(s -> (idIgnorado == null || !idIgnorado.equals(s.getIdSetor()))
+                        && chaveAlvo.equals(chaveComparacaoNome(s.getNomeSetor())));
     }
 }

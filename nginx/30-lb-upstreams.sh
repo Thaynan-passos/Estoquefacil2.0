@@ -6,6 +6,7 @@ LB_FRONTEND_SERVER="${LB_FRONTEND_SERVER:-frontend:80}"
 LB_ALGORITHM="${LB_ALGORITHM:-least_conn}"
 LB_MAX_FAILS="${LB_MAX_FAILS:-3}"
 LB_FAIL_TIMEOUT="${LB_FAIL_TIMEOUT:-15s}"
+LB_NEXT_UPSTREAM_TRIES="${LB_NEXT_UPSTREAM_TRIES:-0}"
 
 algo_line=""
 case "$LB_ALGORITHM" in
@@ -52,7 +53,7 @@ fi
   printf '    keepalive 16;\n'
   printf '}\n\n'
 
-  cat <<'EOF'
+  sed "s/__NEXT_TRIES__/${LB_NEXT_UPSTREAM_TRIES}/g" <<'EOF'
 server {
     listen 80;
     server_name _;
@@ -79,7 +80,7 @@ server {
         proxy_read_timeout 30s;
 
         proxy_next_upstream error timeout invalid_header http_502 http_503 http_504;
-        proxy_next_upstream_tries 3;
+        proxy_next_upstream_tries __NEXT_TRIES__;
 
         add_header X-Upstream-Addr $upstream_addr always;
     }
@@ -99,7 +100,7 @@ server {
         proxy_read_timeout 30s;
 
         proxy_next_upstream error timeout invalid_header http_502 http_503 http_504;
-        proxy_next_upstream_tries 3;
+        proxy_next_upstream_tries __NEXT_TRIES__;
 
         add_header X-Upstream-Addr $upstream_addr always;
     }
@@ -119,7 +120,7 @@ server {
         proxy_read_timeout 30s;
 
         proxy_next_upstream error timeout invalid_header http_502 http_503 http_504;
-        proxy_next_upstream_tries 3;
+        proxy_next_upstream_tries __NEXT_TRIES__;
 
         add_header X-Upstream-Addr $upstream_addr always;
     }

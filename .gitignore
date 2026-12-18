@@ -38,6 +38,4 @@ replay_pid*
 .act.secrets
 .act.vars
 .local-cluster/
-portable-dist/
-portable-dist-*/
 backups/

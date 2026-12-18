@@ -1,5 +1,6 @@
 package com.EstoqueFacil.EstoqueFacil.cluster;
 
+import jakarta.annotation.PreDestroy;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
@@ -11,6 +12,9 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.stream.Collectors;
 
@@ -27,6 +31,8 @@ public class ClusterSyncService {
     private final RestClient restClient;
     private final AtomicBoolean syncRunning = new AtomicBoolean(false);
     private final Map<String, PeerStatusDto> peerStatuses = new ConcurrentHashMap<>();
+    private final ExecutorService syncExecutor;
+    private final Object applyLock = new Object();
 
     public ClusterSyncService(ClusterProperties properties, ClusterEventRepository eventRepository) {
         this.properties = properties;
@@ -40,13 +46,25 @@ public class ClusterSyncService {
                 .requestFactory(requestFactory)
                 .build();
 
+        int poolSize = Math.max(2, Math.min(16, Math.max(1, properties.getPeers().size())));
+        this.syncExecutor = Executors.newFixedThreadPool(poolSize, r -> {
+            Thread t = new Thread(r, "cluster-sync-pull");
+            t.setDaemon(true);
+            return t;
+        });
+
         for (String peer : properties.getPeers()) {
             peerStatuses.put(peer, new PeerStatusDto(peer, false, null, null, 0L, "Aguardando primeira sincronização"));
         }
     }
 
+    @PreDestroy
+    public void shutdown() {
+        syncExecutor.shutdownNow();
+    }
+
     /**
-     * Executa uma rodada de sincronização com todos os pares configurados sem sobreposição.
+     * Executa uma rodada paralela de sincronização com todos os pares configurados sem sobreposição.
      */
     public void syncWithAllPeers() {
         if (!properties.isEnabled() || properties.getPeers().isEmpty()) {
@@ -56,8 +74,20 @@ public class ClusterSyncService {
             return;
         }
         try {
-            for (String peerUrl : properties.getPeers()) {
-                syncWithPeer(peerUrl);
+            List<String> peers = properties.getPeers();
+            List<Future<?>> futures = new ArrayList<>(peers.size());
+            for (String peerUrl : peers) {
+                futures.add(syncExecutor.submit(() -> syncWithPeer(peerUrl)));
+            }
+            for (Future<?> future : futures) {
+                try {
+                    future.get();
+                } catch (InterruptedException ex) {
+                    Thread.currentThread().interrupt();
+                    break;
+                } catch (Exception ex) {
+                    log.debug("Erro na sincronização paralela de par: {}", ex.getMessage());
+                }
             }
         } finally {
             syncRunning.set(false);
@@ -94,9 +124,11 @@ public class ClusterSyncService {
                     break;
                 }
 
-                for (SyncEventDto event : response.events()) {
-                    eventRepository.applyIncomingEvent(event);
-                    pulledInCycle++;
+                synchronized (applyLock) {
+                    for (SyncEventDto event : response.events()) {
+                        eventRepository.applyIncomingEvent(event);
+                        pulledInCycle++;
+                    }
                 }
 
                 if (!response.hasMore()) {

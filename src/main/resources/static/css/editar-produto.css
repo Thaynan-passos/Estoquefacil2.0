@@ -5,57 +5,111 @@ body {
     color: #222;
 }
 
+#painel {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 275px;
+    height: 100vh;
+    background: linear-gradient(180deg, #0a4da3 0%, #032049 100%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding-top: 45px;
+    box-shadow: 2px 0 8px rgba(0,0,0,0.25);
+}
 
+#titulo1 {
+    margin: 0;
+    font-size: 28px;
+    color: #ffffff;
+}
+
+.subtitle {
+    color: #d1d5db;
+    margin-bottom: 30px;
+}
+
+.menu-btn {
+    display: block;
+    padding: 12px 15px;
+    margin-bottom: 10px;
+    text-decoration: none;
+    color: white;
+    border-radius: 6px;
+    transition: 0.2s;
+}
+
+.menu-btn:hover {
+    background: #374151;
+}
+
+.logout-form {
+    width: 85%;
+    margin-top: auto;
+    margin-bottom: 30px;
+}
+
+.logout-btn {
+    width: 100%;
+    border: none;
+    cursor: pointer;
+    background: #dc3545;
+    color: white;
+    font-size: 16px;
+    padding: 12px 15px;
+    border-radius: 6px;
+    transition: 0.2s;
+}
+
+.logout-btn:hover {
+    background: #b02a37;
+}
+
+header {
+    margin-left: 275px;
+    background: white;
+    padding: 20px 35px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+}
+
+#titulo-header {
+    margin: 0;
+    color: #1f2937;
+}
+
+section {
+    margin-left: 305px;
+    margin-right: 35px;
+    padding: 30px 0;
+}
 
 .container {
-
     width: 600px;
-
-    margin: 50px auto;
-
+    max-width: 100%;
+    margin: 20px auto;
     background: white;
-
     padding: 30px;
-
     border-radius: 8px;
-
     box-shadow: 0 2px 8px rgba(0,0,0,0.08);
-
 }
 
-
-h1 {
-
+.container h1 {
     color: #0a4da3;
-
     text-align: center;
-
     margin-bottom: 30px;
-
 }
 
-
-
-form {
-
+.container form {
     display: flex;
-
     flex-direction: column;
-
 }
 
-
-
-label {
-
+.container label {
     font-weight: bold;
-
     margin-bottom: 6px;
-
     margin-top: 15px;
-
     color: #333;
-
 }
 
 .mensagem-erro {
@@ -68,100 +122,51 @@ label {
     font-weight: bold;
 }
 
-
-
-input {
-
+.container input {
     padding: 10px;
-
     border: 1px solid #d0d0d0;
-
     border-radius: 4px;
-
     font-size: 14px;
-
 }
 
-
-
-input:focus {
-
+.container input:focus {
     outline: none;
-
     border-color: #0a4da3;
-
 }
 
-
-
-form p {
-
+.container form p {
     background: #f7f9fb;
-
     border: 1px solid #ddd;
-
     padding: 10px;
-
     border-radius: 4px;
-
     margin-top: 5px;
-
     color: #555;
-
 }
 
-
-
-button {
-
+.container button {
     margin-top: 25px;
-
     background: #0a4da3;
-
     color: white;
-
     border: none;
-
     padding: 12px;
-
     border-radius: 5px;
-
     cursor: pointer;
-
     font-size: 15px;
-
     transition: .2s;
-
 }
 
-
-
-button:hover {
-
+.container button:hover {
     background: #083d82;
-
 }
 
-
-
-a {
-
+.container a {
     margin-top: 12px;
-
     text-align: center;
-
     text-decoration: none;
-
     color: #0a4da3;
-
     font-weight: bold;
-
 }
 
-
-
-a:hover {
-
+.container a:hover {
     text-decoration: underline;
-
 }
